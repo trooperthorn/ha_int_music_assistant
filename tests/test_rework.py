@@ -36,7 +36,7 @@ from music_assistant_client.exceptions import CannotConnect
 from music_assistant_models.enums import IdentifierType, MediaType
 from music_assistant_models.errors import MusicAssistantError
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 import voluptuous as vol
 
 from custom_components.music_assistant.const import (

@@ -2,7 +2,7 @@
 
 ![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)
-![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.9.0-blue.svg?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.0-blue.svg?style=for-the-badge)
 
 A custom integration that replaces the built-in `music_assistant` integration
 with a version audited against the Home Assistant integration quality scale
@@ -67,7 +67,7 @@ Additions for the quality scale:
 
 ## Requirements
 
-- Home Assistant 2026.9.0 or newer on Python 3.14.
+- Home Assistant 2026.12.0 or newer on Python 3.14.
 - A Music Assistant server, either the official app, the
   [trooperthorn library-manager app](https://github.com/trooperthorn/ha_app_music_assistant),
   or a standalone server with API schema 28 or newer (Music Assistant 2.4).

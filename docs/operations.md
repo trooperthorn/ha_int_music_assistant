@@ -8,16 +8,21 @@ core. Design rationale is in `design.md`.
 The gate is the same on a workstation and in CI: `ruff check .`, `mypy
 --config-file mypy.ini custom_components/music_assistant`, `pytest -ra
 --strict-markers tests/`, then `python scripts/build_release_artifacts.py
---validate-only`. Pins are in `requirements-dev.txt`;
-`pytest-homeassistant-custom-component` 0.13.363 pins core 2026.9.0 itself,
-so no separate core pin file is needed. The harness imports `fcntl`, so on
-Windows the suite runs under WSL (a venv at `~/mavenv` was used for the
-first pass). Coverage is measured with `pytest --cov=custom_components/music_assistant`
+--validate-only`. Pins are in `requirements-dev.txt`. The harness is
+`pytest-homeassistant`, which core keeps in its `packages/pytest-homeassistant`
+folder and releases under core's version number; 2026.12.0 pins core
+2026.12.0 itself, so no separate core pin file is needed, and it needs
+Python 3.14.2 or later. Before linting, CI checks that pip installed
+`homeassistant` 2026.12.0 and `pytest-homeassistant` 2026.12.0 on Python
+3.14.2 or later; the literals in `test.yml` move with the pin.
+`pytest-cov` has its own pin because the harness does not install it. The
+harness imports core's `runner` module, which needs `fcntl`, so on Windows
+the suite runs under WSL (a venv at `~/mavenv` was used for the first
+pass). Coverage is measured with `pytest --cov=custom_components/music_assistant`
 and was 97 percent at the first release.
 
-Snapshot tests need the harness's Home Assistant serializer; syrupy's own
-`snapshot` fixture shadows the harness copy, so `tests/conftest.py` applies
-the extension explicitly and the files live in `tests/snapshots`.
+Snapshot tests use the harness's own `snapshot` fixture, which applies the
+Home Assistant serializer, and the files live in `tests/snapshots`.
 
 ## Release path
 
@@ -65,10 +70,14 @@ Core's copy moves every month. To fold a core release in:
    keeping the fork's changes (listed in `upstream_findings.md`); the
    upstream comments are left in place for exactly this reason.
 3. Copy the upstream tests and fixtures over `tests/`, re-run the import
-   rewrite from `decisions.md` (2026-09-13), and run the gate. The 31 entity
-   snapshots must still pass unchanged unless core changed an entity on
-   purpose.
-4. Raise `homeassistant` in `hacs.json` and the harness pin together.
+   rewrite from `decisions.md` (2026-09-13; core 2026.12.0's tests already
+   import `pytest_homeassistant`, so only the
+   `homeassistant.components.music_assistant` paths change), and run the
+   gate. The 22 entity snapshots must still pass unchanged unless core
+   changed an entity on purpose or a harness release changed the serializer
+   (2026.12.0 did, see `decisions.md`).
+4. Raise `homeassistant` in `hacs.json`, the harness pin in
+   `requirements-dev.txt`, and the version literals in `test.yml` together.
 
 ## Line endings
 

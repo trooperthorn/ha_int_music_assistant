@@ -2,6 +2,38 @@
 
 Dated decisions with the alternative rejected and why.
 
+## 2026-12-07, minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
+
+The community harness `pytest-homeassistant-custom-component` has had no
+release since 0.13.375 (2026-10-25), which pins core 2026.10.4. The suite
+now runs on `pytest-homeassistant` 2026.12.0, the harness core releases from
+its own `packages/pytest-homeassistant`, which pins core 2026.12.0 and needs
+Python 3.14.2 or later. Test imports moved from
+`pytest_homeassistant_custom_component` to `pytest_homeassistant`; core
+2026.12.0's own tests import the same modules, so the 2026-09-13 import
+rewrite now only changes the `homeassistant.components.music_assistant`
+paths. `conftest.py` lost the autouse fixture that requested
+`enable_custom_integrations` and its `snapshot` override: the harness's
+`hass` fixture loads custom integrations by default, and the harness's own
+`snapshot` fixture applies the Home Assistant serializer. That serializer
+now writes a registry entry's `device_id` as the device's identifiers and
+keeps an empty `config_subentry_id` as `None`, where the old one wrote
+`<ANY>` for both, so the 11 registry entry snapshots were regenerated. No
+other snapshot line changed, and the 22 entity snapshots now equal core
+2026.12.0's. `pytest.ini` takes the harness's recommended settings,
+including `-p no:respx` so core installs its httpx alias before respx is
+imported. `pytest-cov` gets its own pin because the new harness does not
+install it. CI fails unless pip installed `homeassistant` and
+`pytest-homeassistant` 2026.12.0 on Python 3.14.2 or later, and `hacs.json`
+follows the tested core. `homeassistant-stubs` stays at 2026.10.0, its last
+release, which is an empty package marked deprecated because core ships its
+own type information. The Security job pins bandit 1.9.4: under Python 3.14,
+1.8.6 logged an exception for every file and still exited 0, so the weekly
+run on 2026-11-30 (run 46505232552) checked nothing.
+
+Rejected: staying on the community harness, which stops at core 2026.10.4,
+and keeping the `snapshot` override, which only repeats the harness fixture.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the

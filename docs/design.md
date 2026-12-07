@@ -117,10 +117,10 @@ address that answers with a different server id.
 
 ## Testing
 
-The suite is core's suite ported to `pytest-homeassistant-custom-component`
-(fixtures under `tests/fixtures`, snapshots under `tests/snapshots` with the
-harness's Home Assistant serializer applied explicitly in `conftest.py`),
+The suite is core's suite ported to `pytest-homeassistant`, core's own test
+harness (fixtures under `tests/fixtures`, snapshots under `tests/snapshots`
+through the harness's `snapshot` fixture and its Home Assistant serializer),
 plus `test_rework.py`, `test_init_lifecycle.py`, and `test_diagnostics.py`
-for the behaviour this fork changed. The 31 entity snapshots are byte for
-byte the core ones, which is the proof that the rework changed no entity
-state or registry attribute a dashboard could depend on.
+for the behaviour this fork changed. The 22 entity snapshots are byte for
+byte the core 2026.12.0 ones, which is the proof that the rework changed no
+entity state or registry attribute a dashboard could depend on.
