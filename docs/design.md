@@ -8,7 +8,7 @@ operational facts live in `operations.md`; dated choices in `decisions.md`.
 
 The code started as a verbatim copy of `homeassistant/components/music_assistant`
 at core tag 2026.9.1 (`iot_class` `local_push`, `integration_type` `service`).
-The domain is kept so that a HACS download overrides the core copy in place:
+The domain is kept so that a Marketplace install overrides the core copy in place:
 entity ids, unique ids, device identifiers, action names, and the hassio and
 zeroconf discovery paths are unchanged, and removing the custom copy returns
 the user to core without migration. Upstream comments in the copied code are

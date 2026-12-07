@@ -64,6 +64,17 @@ as they did when the entity was re-added. Rejected: dispatching a signal so
 every player rebuilds its members at once, which adds wiring for an
 attribute the next update corrects anyway.
 
+## 2026-12-07, Marketplace categories and connectivity
+
+The manifest declares the values core 2026.12.0 gives its own copy:
+`categories` `media_entertainment.music_radio_services`, because the
+integration plays music and radio from a library server, and `connectivity`
+`network`, because it talks only to the Music Assistant server over its
+WebSocket and HTTP API on the local network (found through zeroconf or the
+app's discovery). Rejected: `cloud`, because the streaming providers sit
+behind the server and the integration never calls them, and `host`, which
+core describes as the machine Home Assistant runs on.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the
