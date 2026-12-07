@@ -34,6 +34,36 @@ run on 2026-11-30 (run 46505232552) checked nothing.
 Rejected: staying on the community harness, which stops at core 2026.10.4,
 and keeping the `snapshot` override, which only repeats the harness fixture.
 
+## 2026-12-07, device info fields are set as attributes
+
+`DeviceInfo` is a dataclass since core 2026.11, and from 2026.12 every
+dict-style use logs a warning; it stops working in 2027.12 (developer blog
+2026-11-19, "Dict-style access to device info is deprecated").
+`player_device_info` now sets the model id, firmware version, MAC
+connection, and serial number as attributes, and only when the server
+reports them, so a field the server leaves out stays unset (`Undefined`) as
+it did when the key was absent. Rejected: passing all four to the
+constructor with `None` for missing values, because `None` is a value for
+the device registry, not "not given".
+
+## 2026-12-07, entity_id changes apply in place
+
+Since core 2026.11 an `entity_id` change is applied in place, but a custom
+integration's class that implements `async_added_to_hass` is still removed
+and added again until it implements `async_entity_id_changed`; core removes
+that fallback in 2027.11 (developer blog 2026-10-12, "New entity lifecycle
+hooks"; core `helpers/entity.py`). The opt-in counts per class, so
+`MusicAssistantEntity`, `MusicAssistantPlayerOptionEntity`, and
+`MusicAssistantPlayer` each implement the hook and call `super()`. The
+server subscriptions are keyed on the player id, so the first two have
+nothing to re-key. The media player's `group_members` lists entity ids,
+which can include its own when it is in a sync group, so the hook replaces
+the old id with the new one before core writes the state. Other players
+that list the renamed one pick up the new id at their next server update,
+as they did when the entity was re-added. Rejected: dispatching a signal so
+every player rebuilds its members at once, which adds wiring for an
+attribute the next update corrects anyway.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the
