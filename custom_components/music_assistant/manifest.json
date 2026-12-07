@@ -4,10 +4,16 @@
   "after_dependencies": [
     "media_source"
   ],
+  "categories": [
+    "media_entertainment.music_radio_services"
+  ],
   "codeowners": [
     "@trooperthorn"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "auth"
   ],

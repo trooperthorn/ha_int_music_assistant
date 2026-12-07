@@ -24,8 +24,10 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - name: Install the test harness
         run: pip install -r requirements-dev.txt
+      # Fails unless pip installed the pinned harness and core on Python 3.14.2
+      # or later. Keep the literals in step with requirements-dev.txt.
       - name: Verify runtime versions
-        run: python -c "from importlib.metadata import version; import sys; print(version('homeassistant')); assert version('homeassistant') == '2026.10.0'; assert sys.version_info[:2] == (3, 14)"
+        run: python -c "from importlib.metadata import version; import sys; print(version('homeassistant')); assert version('homeassistant') == '2026.12.0', version('homeassistant'); assert version('pytest-homeassistant') == '2026.12.0', version('pytest-homeassistant'); assert sys.version_info >= (3, 14, 2), sys.version"
       - name: Lint
         run: ruff check .
       - name: Type check

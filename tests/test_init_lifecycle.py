@@ -14,7 +14,7 @@ from music_assistant_client.exceptions import (
 from music_assistant_models.enums import EventType
 from music_assistant_models.errors import MusicAssistantError
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.music_assistant import async_remove_config_entry_device
 from custom_components.music_assistant.const import DOMAIN

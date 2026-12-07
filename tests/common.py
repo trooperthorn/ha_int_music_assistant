@@ -20,7 +20,7 @@ from music_assistant_models.media_items import (
 )
 from music_assistant_models.player import Player
 from music_assistant_models.player_queue import PlayerQueue
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     load_json_object_fixture,
 )

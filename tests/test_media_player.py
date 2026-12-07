@@ -55,7 +55,7 @@ from music_assistant_models.errors import UserNotFoundError
 from music_assistant_models.media_items import Track
 from music_assistant_models.player import PlayerMedia
 import pytest
-from pytest_homeassistant_custom_component.common import AsyncMock, MockUser
+from pytest_homeassistant.common import AsyncMock, MockUser
 from syrupy.assertion import SnapshotAssertion
 from syrupy.filters import paths
 

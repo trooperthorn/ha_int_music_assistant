@@ -7,6 +7,7 @@ reasoning.
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 from homeassistant.components.media_player import (
+    ATTR_GROUP_MEMBERS,
     ATTR_INPUT_SOURCE,
     ATTR_MEDIA_CONTENT_ID,
     ATTR_MEDIA_CONTENT_TYPE,
@@ -28,15 +29,16 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
     SERVICE_SHUFFLE_SET,
     SERVICE_VOLUME_SET,
+    STATE_UNAVAILABLE,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from music_assistant_client.exceptions import CannotConnect
-from music_assistant_models.enums import IdentifierType, MediaType
+from music_assistant_models.enums import EventType, IdentifierType, MediaType
 from music_assistant_models.errors import MusicAssistantError
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 import voluptuous as vol
 
 from custom_components.music_assistant.const import (
@@ -53,10 +55,16 @@ from custom_components.music_assistant.services import (
     SERVICE_TRANSFER_QUEUE,
 )
 
-from .common import create_players_from_fixture, setup_integration_from_fixtures
+from .common import (
+    create_players_from_fixture,
+    setup_integration_from_fixtures,
+    trigger_subscription_callback,
+)
 
 ENTITY_ID = "media_player.test_player_1"
 PLAYER_ID = "00:00:00:00:00:01"
+# Logged by core 2026.12 for any dict-style use of a DeviceInfo.
+DEVICE_INFO_MAPPING_DEPRECATION = "which is deprecated as device infos are dataclasses"
 
 
 @pytest.mark.parametrize(
@@ -351,6 +359,7 @@ async def test_device_info_uses_browser_reachable_url(
 async def test_device_info_carries_hardware_identifiers(
     hass: HomeAssistant,
     music_assistant_client: MagicMock,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """MAC, serial, model id and firmware from the server land on the device."""
     players = create_players_from_fixture()
@@ -374,6 +383,77 @@ async def test_device_info_carries_hardware_identifiers(
     assert device.serial_number == "SN123"
     assert device.model_id == "X1"
     assert device.sw_version == "1.2.3"
+    # The optional fields are set as attributes, not with dict-style access.
+    assert DEVICE_INFO_MAPPING_DEPRECATION not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "new_entity_id"),
+    [
+        (ENTITY_ID, "media_player.renamed_player_1"),
+        ("number.test_player_1_treble", "number.renamed_treble"),
+        (
+            "button.test_player_1_favorite_current_song",
+            "button.renamed_favorite_current_song",
+        ),
+    ],
+)
+async def test_entity_id_change_applies_in_place(
+    hass: HomeAssistant,
+    music_assistant_client: MagicMock,
+    entity_id: str,
+    new_entity_id: str,
+) -> None:
+    """Renaming an entity keeps its server subscriptions instead of re-adding it."""
+    await setup_integration_from_fixtures(hass, music_assistant_client)
+    subscriptions = music_assistant_client.subscribe.call_count
+
+    er.async_get(hass).async_update_entity(entity_id, new_entity_id=new_entity_id)
+    await hass.async_block_till_done()
+
+    # A remove and re-add would have run async_added_to_hass and subscribed again.
+    assert music_assistant_client.subscribe.call_count == subscriptions
+    assert hass.states.get(entity_id) is None
+    assert hass.states.get(new_entity_id) is not None
+
+    music_assistant_client.players._players[PLAYER_ID].available = False
+    await trigger_subscription_callback(
+        hass, music_assistant_client, EventType.PLAYER_UPDATED, PLAYER_ID
+    )
+    state = hass.states.get(new_entity_id)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+
+
+async def test_entity_id_change_renames_own_group_member(
+    hass: HomeAssistant,
+    music_assistant_client: MagicMock,
+) -> None:
+    """A renamed sync leader lists its new entity_id in its own group members."""
+    member_id = "00:00:00:00:00:02"
+    member_entity_id = "media_player.my_super_test_player_2"
+    new_entity_id = "media_player.renamed_player_1"
+    players = create_players_from_fixture()
+    leader = next(player for player in players if player.player_id == PLAYER_ID)
+    member = next(player for player in players if player.player_id == member_id)
+    leader.group_members = [PLAYER_ID, member_id]
+    member.synced_to = PLAYER_ID
+    with patch("tests.common.create_players_from_fixture", return_value=players):
+        await setup_integration_from_fixtures(hass, music_assistant_client)
+    # The leader was added before the member's entity existed; refresh it.
+    await trigger_subscription_callback(
+        hass, music_assistant_client, EventType.PLAYER_UPDATED, PLAYER_ID
+    )
+    state = hass.states.get(ENTITY_ID)
+    assert state is not None
+    assert state.attributes[ATTR_GROUP_MEMBERS] == [ENTITY_ID, member_entity_id]
+
+    er.async_get(hass).async_update_entity(ENTITY_ID, new_entity_id=new_entity_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(new_entity_id)
+    assert state is not None
+    assert state.attributes[ATTR_GROUP_MEMBERS] == [new_entity_id, member_entity_id]
 
 
 async def test_connection_lost_and_restored_logged_once(

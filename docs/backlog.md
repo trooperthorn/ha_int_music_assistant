@@ -16,7 +16,7 @@ Dated open items.
   because Home Assistant's browser has no paging. If core adds paging, use
   it.
 - Live verification against the El Rancho Assist instance: install through
-  HACS, confirm the override loads, confirm the reconfigure flow and the
+  the Marketplace, confirm the override loads, confirm the reconfigure flow and the
   configuration URL against the app on port 8094. Not done in the first
   pass; recorded in the README as the state of testing.
 - GitHub App private key for zero-touch version bumps: Sean sets

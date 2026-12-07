@@ -12,8 +12,8 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from music_assistant_models.enums import EventType
 from music_assistant_models.errors import ActionUnavailable, AuthenticationRequired
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.music_assistant.const import (
     ATTR_CONF_EXPOSE_PLAYER_TO_HA,

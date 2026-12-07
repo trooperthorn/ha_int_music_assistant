@@ -10,36 +10,16 @@ from music_assistant_client.players import Players
 from music_assistant_models.api import ServerInfoMessage
 from music_assistant_models.config_entries import PlayerConfig
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     AsyncMock,
     MockConfigEntry,
     load_fixture,
 )
-from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
-from syrupy.assertion import SnapshotAssertion
 
 from custom_components.music_assistant.config_flow import CONF_URL
 from custom_components.music_assistant.const import DOMAIN
 
-pytest_plugins = "pytest_homeassistant_custom_component"
-
 MOCK_SERVER_ID = "1234"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load custom integrations for every test."""
-
-
-@pytest.fixture
-def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
-    """Serialize registry entries and states the way core's snapshot tests do.
-
-    Syrupy's own fixture shadows the harness copy, so the extension is applied
-    here explicitly; it also moves the files to tests/snapshots.
-    """
-    return snapshot.use_extension(HomeAssistantSnapshotExtension)
-
 
 
 @pytest.fixture

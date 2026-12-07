@@ -5,8 +5,10 @@ ruff==0.16.5
 mypy==2.3.1
 homeassistant-stubs==2026.10.0
 
-# Home Assistant Core & Testing (the harness pins core 2026.10.0)
-pytest-homeassistant-custom-component==0.13.371
+# Home Assistant Core & Testing (the harness pins core 2026.12.0)
+pytest-homeassistant==2026.12.0
+# The CI gate measures coverage; the old community harness pulled this in.
+pytest-cov==7.1.0
 
 # Integration Dependencies
 music-assistant-client==1.5.1

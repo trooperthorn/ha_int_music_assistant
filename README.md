@@ -1,8 +1,10 @@
 # Music Assistant for Home Assistant (Platinum rework)
 
+<!-- ha-marketplace:exclude-start -->
 ![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)
-![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.9.0-blue.svg?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.0-blue.svg?style=for-the-badge)
+<!-- ha-marketplace:exclude-end -->
 
 A custom integration that replaces the built-in `music_assistant` integration
 with a version audited against the Home Assistant integration quality scale
@@ -67,24 +69,22 @@ Additions for the quality scale:
 
 ## Requirements
 
-- Home Assistant 2026.9.0 or newer on Python 3.14.
+- Home Assistant 2026.12.0 or newer on Python 3.14.
 - A Music Assistant server, either the official app, the
   [trooperthorn library-manager app](https://github.com/trooperthorn/ha_app_music_assistant),
   or a standalone server with API schema 28 or newer (Music Assistant 2.4).
 
 ## Installation
 
-### HACS
+<!-- ha-marketplace:exclude-start -->
+### Marketplace
 
-1. Open **HACS** in Home Assistant.
-2. Click the three dots in the top right corner and select **Custom repositories**.
-3. Add this repository's URL, category **Integration**.
-4. Search for **Music Assistant (Platinum rework)**, click **Download**, then
-   restart Home Assistant.
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha_int_music_assistant&category=integration)
 
-HACS warns that the download overrides a built-in integration. That is the
-intent: a custom integration with the same domain takes precedence over the
-core copy, and removing it restores the core copy after a restart.
+The button opens this repository in the Home Assistant Marketplace, where
+you install it. The Marketplace catalog does not accept integrations that
+replace a core integration, so this one is added from the link, which needs
+the Marketplace's GitHub connection.
 
 ### Manual
 
@@ -93,6 +93,14 @@ core copy, and removing it restores the core copy after a restart.
 2. Extract it into `custom_components/music_assistant` in your configuration
    directory.
 3. Restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+The Marketplace asks you to confirm before the first install, because this
+integration replaces the built-in `music_assistant` integration. That is the
+intent: a custom integration with the same domain takes precedence over the
+core copy. When the built-in integration is already loaded, a repair asks
+you to restart Home Assistant. Removing the custom copy restores the core
+copy after a restart.
 
 ### Setup
 

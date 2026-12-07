@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, override
 
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -42,13 +43,13 @@ def player_device_info(mass: MusicAssistantClient, player: Player) -> DeviceInfo
         configuration_url=player_configuration_url(mass, player.player_id),
     )
     if info.model_id:
-        device_info["model_id"] = info.model_id
+        device_info.model_id = info.model_id
     if info.software_version:
-        device_info["sw_version"] = info.software_version
+        device_info.sw_version = info.software_version
     if mac := info.identifiers.get(IdentifierType.MAC_ADDRESS):
-        device_info["connections"] = {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))}
+        device_info.connections = {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))}
     if serial := info.identifiers.get(IdentifierType.SERIAL_NUMBER):
-        device_info["serial_number"] = serial
+        device_info.serial_number = serial
     return device_info
 
 
@@ -79,6 +80,16 @@ class MusicAssistantEntity(Entity):
                 EventType.QUEUE_UPDATED,
             )
         )
+
+    @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes.
+
+        The server subscriptions are keyed on the player id, not the entity_id,
+        so nothing needs re-keying.
+        """
+        super().async_entity_id_changed(old_entity_id)
 
     @property
     def player(self) -> Player:
@@ -151,6 +162,16 @@ class MusicAssistantPlayerOptionEntity(MusicAssistantEntity):
                 self.player_id,
             )
         )
+
+    @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes.
+
+        The option subscription is keyed on the player id, so nothing needs
+        re-keying.
+        """
+        super().async_entity_id_changed(old_entity_id)
 
     def __on_mass_player_options_update(self, event: MassEvent) -> None:
         """Call when we receive an event from MusicAssistant."""

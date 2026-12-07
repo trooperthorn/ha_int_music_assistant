@@ -24,7 +24,7 @@ from homeassistant.components.media_player.const import (
     RepeatMode,
 )
 from homeassistant.const import ATTR_NAME, STATE_OFF, Platform
-from homeassistant.core import HomeAssistant, ServiceResponse
+from homeassistant.core import HomeAssistant, ServiceResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -211,6 +211,17 @@ class MusicAssistantPlayer(MusicAssistantEntity, MediaPlayerEntity):
                 player_config_changed, EventType.PLAYER_CONFIG_UPDATED, self.player_id
             )
         )
+
+    @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Replace the own entity_id in the group members."""
+        super().async_entity_id_changed(old_entity_id)
+        if self._attr_group_members and old_entity_id in self._attr_group_members:
+            self._attr_group_members = [
+                self.entity_id if member == old_entity_id else member
+                for member in self._attr_group_members
+            ]
 
     @property
     def active_queue(self) -> PlayerQueue | None:

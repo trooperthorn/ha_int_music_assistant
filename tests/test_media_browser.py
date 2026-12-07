@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from music_assistant_models.enums import MediaType as MASSMediaType
 from music_assistant_models.media_items import SearchResults
 import pytest
-from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.music_assistant.const import DOMAIN
 from custom_components.music_assistant.media_browser import (
