@@ -35,5 +35,6 @@ harden the server, the network, or the Home Assistant host.
 
 Certificate verification for HTTPS servers is a per-entry choice. Entries
 created by the core integration, and entries created before this fork added
-the choice, run without verification until reconfigured; see
+the choice, run without verification. The reconfigure form pre-fills that off
+value, so verification stays off until the operator turns it on there; see
 `docs/security.md` for the reasoning and the migration path.
