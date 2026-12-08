@@ -1,3 +1,9 @@
+# Parts of this file are adapted from the HassMediaSearchAndPlay intent handler
+# (MediaSearchAndPlayHandler) in
+# homeassistant/components/media_player/intent.py of Home Assistant Core
+# 2026.9.1 (https://github.com/home-assistant/core), which is licensed under
+# the Apache License 2.0. The adapted code was modified in this repository. See
+# NOTICE.md.
 """Voice-play intents for Music Assistant.
 
 Home Assistant's built-in HassMediaSearchAndPlay already searches

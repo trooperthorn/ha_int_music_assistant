@@ -1,3 +1,7 @@
+# This file is derived from
+# homeassistant/components/music_assistant/__init__.py in Home Assistant Core
+# 2026.9.1 (https://github.com/home-assistant/core), which is licensed under
+# the Apache License 2.0. It was modified in this repository. See NOTICE.md.
 """Music Assistant (music-assistant.io) integration."""
 
 import asyncio

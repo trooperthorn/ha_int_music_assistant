@@ -1,3 +1,7 @@
+# This file is derived from homeassistant/components/music_assistant/schemas.py
+# in Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core),
+# which is licensed under the Apache License 2.0. It was modified in this
+# repository. See NOTICE.md.
 """Voluptuous schemas for Music Assistant integration service responses."""
 
 from typing import TYPE_CHECKING, Any
