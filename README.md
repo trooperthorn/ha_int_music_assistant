@@ -59,8 +59,10 @@ Additions for the quality scale:
   keeps the existing token when the server still accepts it.
 - A `verify_ssl` choice in the setup and reconfigure forms. Core disabled
   certificate verification for every connection; new entries verify by
-  default, and entries created before this change keep the old behaviour
-  until reconfigured (see [docs/security.md](docs/security.md)).
+  default. Entries created before this change carry no stored choice and run
+  without verification, and the reconfigure form pre-fills that off value, so
+  verification stays off until the operator turns it on in the reconfigure
+  form (see [docs/security.md](docs/security.md)).
 - Every error a user can see carries a translation key; the config entry
   setup errors do too.
 - The loss and return of the server connection are logged once each at info
