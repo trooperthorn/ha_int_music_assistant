@@ -1,3 +1,7 @@
+# This file is derived from tests/components/music_assistant/test_init.py in
+# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# is licensed under the Apache License 2.0. It was modified in this repository.
+# See NOTICE.md.
 """Test the Music Assistant integration init."""
 
 from unittest.mock import AsyncMock, MagicMock

@@ -4,6 +4,7 @@
 ![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)
 ![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.0-blue.svg?style=for-the-badge)
+![License](https://img.shields.io/github/license/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 <!-- ha-marketplace:exclude-end -->
 
 A custom integration that replaces the built-in `music_assistant` integration
@@ -166,3 +167,20 @@ custom_components/music_assistant`, and `pytest tests/`; pins are in
 the suite under WSL. See [docs/operations.md](docs/operations.md).
 
 Documentation index: [docs/README.md](docs/README.md).
+
+## Credits
+
+This integration is based on the Home Assistant Core `music_assistant`
+integration (Apache-2.0) at 2026.9.1, by the Home Assistant Core contributors
+and the integration's code owners @music-assistant and @arturpragacz. The
+voice-play intents adapt core's `HassMediaSearchAndPlay` handler, and the
+provider-filtered search follows the Music Assistant client (Apache-2.0) by
+The Music Assistant Authors. The brand images are the Music Assistant logo
+from the Home Assistant brands repository. They are trademarks of their owner,
+used only to identify the product this integration connects to, and they are
+not covered by this project's licence.
+
+This project is licensed under the Apache License 2.0; see
+[LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). The release archive and the
+installed `custom_components/music_assistant/` folder carry copies of both
+files.

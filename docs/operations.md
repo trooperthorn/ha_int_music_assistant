@@ -36,6 +36,10 @@ version or pushes a tag by hand.
    installs it because `hacs.json` sets `zip_release`), an SPDX SBOM, `SHA256SUMS`,
    provenance and SBOM attestations, creates the `v<version>` tag on the
    exact commit, drafts the release, attaches the assets, and publishes it.
+   The archive holds only the component folder, so that folder keeps
+   byte-identical copies of the root LICENSE and NOTICE.md; the build script
+   fails when a copy is missing or stale. After editing either root file,
+   copy it over the one in `custom_components/music_assistant/`.
 2. `Prepare release` runs after every successful `Release` on `main`. When
    the manifest version equals the latest published release and
    `custom_components/music_assistant` changed since that tag, it runs

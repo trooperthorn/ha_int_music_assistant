@@ -1,3 +1,11 @@
+# This file is derived from
+# homeassistant/components/music_assistant/services.py in Home Assistant Core
+# 2026.9.1 (https://github.com/home-assistant/core), which is licensed under
+# the Apache License 2.0. The provider-filtered search call follows
+# Music.search in music_assistant_client/music.py of the Music Assistant client
+# 1.5.1 (https://github.com/music-assistant/client), which is also licensed
+# under the Apache License 2.0. The file was modified in this repository. See
+# NOTICE.md.
 """Custom actions (previously known as services) for the Music Assistant integration."""
 
 from typing import TYPE_CHECKING

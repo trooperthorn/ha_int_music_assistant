@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Validate shipped versions and build the deterministic HACS release archive.
 
+Both modes also check that LICENSE and NOTICE.md from the repository root have
+identical copies inside the archive source, because that folder is all HACS
+installs.
+
 Reads `.release.json` (see release_config.py). `validate_versions` is the
 independent reader the release gate relies on; the writer is set_version.py.
 Stable ordering, timestamps, permissions, and compression make the same source
@@ -27,6 +31,23 @@ from release_config import load, validate_versions
 
 _FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 _SKIP_PARTS = {"__pycache__", "node_modules"}
+# HACS and the Marketplace install only the archive source folder, so the
+# licence and notices in the repository root must also ship inside it.
+# Apache-2.0 section 4(a) requires every distributed copy to carry the licence.
+_LICENCE_FILES = ("LICENSE", "NOTICE.md")
+
+
+def validate_licence_copies(repository: Path, source: Path) -> None:
+    """Raise unless each root licence file has an identical copy in the archive source."""
+    for name in _LICENCE_FILES:
+        root_copy = repository / name
+        if not root_copy.is_file():
+            continue
+        shipped = source / name
+        if not shipped.is_file():
+            raise ValueError(f"{name} is in the repository root but not in {source.name}/, so the release archive would ship without it")
+        if shipped.read_bytes() != root_copy.read_bytes():
+            raise ValueError(f"{source.name}/{name} differs from the root {name}; copy the root file over it")
 
 
 def _release_files(source: Path) -> list[Path]:
@@ -48,6 +69,7 @@ def build_archive(repository: Path, output: Path) -> tuple[str, str]:
     if not config.archive_source:
         raise ValueError(".release.json has no archive section; this repository releases from the tagged tree")
     source = config.repository / config.archive_source
+    validate_licence_copies(config.repository, source)
     files = _release_files(source)
     if not files or source / "manifest.json" not in files:
         raise ValueError("Release source is empty or missing manifest.json")
@@ -74,6 +96,8 @@ def main() -> int:
     args = parser.parse_args()
     config = load(args.repository)
     if args.validate_only or not config.archive_source:
+        if config.archive_source:
+            validate_licence_copies(config.repository, config.repository / config.archive_source)
         print(validate_versions(config))
         return 0
     output = args.output or (config.repository / "dist" / (config.archive_name or f"{Path(config.archive_source).name}.zip"))

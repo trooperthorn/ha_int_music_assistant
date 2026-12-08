@@ -2,6 +2,36 @@
 
 Dated decisions with the alternative rejected and why.
 
+## 2026-12-07, the project is licensed under Apache-2.0, not MIT
+
+The integration and its tests are derived from Home Assistant Core's
+`music_assistant` integration at 2026.9.1, `intent.py` adapts core's
+`HassMediaSearchAndPlay` handler, and the provider-filtered search follows
+the Music Assistant client v1.5.1. All three are Apache-2.0, and most of each
+derived file is still core's code, so the repository could not offer that
+code under MIT. LICENSE is now the standard Apache License 2.0 text with
+trooperthorn as the holder of this project's own changes, NOTICE.md credits
+each upstream, the README gains a Credits section, and every derived file
+that can carry a comment states at its top where it came from and that it
+was modified here (section 4(b)). The only other author on `main` is the
+release automation bot, so no contributor's consent was needed.
+
+HACS and the Marketplace install only `custom_components/music_assistant`
+from `music_assistant.zip`, so byte-identical copies of LICENSE and NOTICE.md
+live in that folder; section 4(a) requires the licence to travel with every
+distributed copy. `scripts/build_release_artifacts.py` refuses to validate
+or build when a copy is missing or differs from the root file, and
+`tests/test_release_archive.py` builds the archive and checks both are in it.
+
+The brand images in `brand/` are the Music Assistant logo from the Home
+Assistant brands repository, which publishes no licence. NOTICE.md carves
+them out as their owner's trademarks, used only to identify the product,
+and not licensed under Apache-2.0 by this project.
+
+Rejected: keeping MIT, which misstates the terms of the core-derived code;
+removing `brand/`, which fails the HACS brands check; and replacing the logo
+with original artwork, which would no longer identify the product.
+
 ## 2026-12-07, minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
 
 The community harness `pytest-homeassistant-custom-component` has had no
