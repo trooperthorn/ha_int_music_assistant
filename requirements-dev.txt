@@ -7,6 +7,8 @@ homeassistant-stubs==2026.10.0
 
 # Home Assistant Core & Testing (the harness pins core 2026.12.0)
 pytest-homeassistant==2026.12.0
+# habluetooth 10 removed recover_adapter, which the harness patches in every test.
+habluetooth==9.0.0
 # The CI gate measures coverage; the old community harness pulled this in.
 pytest-cov==7.1.0
 
