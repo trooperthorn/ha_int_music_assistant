@@ -1,5 +1,5 @@
 # This file is derived from tests/components/music_assistant/test_text.py in
-# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core), which
 # is licensed under the Apache License 2.0. It was modified in this repository.
 # See NOTICE.md.
 """Test Music Assistant text entities."""
@@ -7,11 +7,11 @@
 from unittest.mock import MagicMock, call
 
 from homeassistant.components.text import (
-    ATTR_VALUE,
     DOMAIN as TEXT_DOMAIN,
-    SERVICE_SET_VALUE,
+    TextService,
+    TextServiceArgument,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import LOCALE_EN, async_get_translations
@@ -56,10 +56,10 @@ async def test_text_set_action(
 
     await hass.services.async_call(
         TEXT_DOMAIN,
-        SERVICE_SET_VALUE,
+        TextService.SET_VALUE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_VALUE: option_value,
+            TargetKey.ENTITY_ID: entity_id,
+            TextServiceArgument.VALUE: option_value,
         },
         blocking=True,
     )

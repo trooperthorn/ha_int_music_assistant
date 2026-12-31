@@ -1,5 +1,5 @@
 # This file is derived from homeassistant/components/music_assistant/select.py
-# in Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core),
+# in Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core),
 # which is licensed under the Apache License 2.0. It was modified in this
 # repository. See NOTICE.md.
 """Music Assistant select platform."""
@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from music_assistant_client.client import MusicAssistantClient
 from music_assistant_models.player import PlayerOption, PlayerOptionType
 
-from . import MusicAssistantConfigEntry
+from . import MusicAssistantConfigEntry, PlatformHandlers
 from .entity import MusicAssistantPlayerOptionEntity
 from .helpers import catch_musicassistant_error
 
@@ -32,6 +32,7 @@ PLAYER_OPTIONS_SELECT: Final[dict[str, bool]] = {
 
 PARALLEL_UPDATES = 0
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MusicAssistantConfigEntry,
@@ -39,13 +40,16 @@ async def async_setup_entry(
 ) -> None:
     """Set up Music Assistant Select Entities (Player Options) from Config Entry."""
     mass = entry.runtime_data.mass
+    # player_id -> keys of the player options that got an entity
+    added_option_keys_by_player: dict[str, set[str]] = {}
 
-    def add_player(player_id: str) -> None:
-        """Handle add player."""
+    def add_player_options(player_id: str) -> None:
+        """Add entities for the player options that do not have one yet."""
         player = mass.players.get(player_id)
         if player is None:
             return
         entities: list[MusicAssistantPlayerConfigSelect] = []
+        added_option_keys = added_option_keys_by_player.setdefault(player_id, set())
         for player_option in player.options:
             if (
                 not player_option.read_only
@@ -63,8 +67,12 @@ async def async_setup_entry(
                 # the provider developer. In that case, the
                 # frontend falls back to showing the state's
                 # bare translation key.
-                if player_option.translation_key not in PLAYER_OPTIONS_SELECT:
+                if (
+                    player_option.translation_key not in PLAYER_OPTIONS_SELECT
+                    or player_option.key in added_option_keys
+                ):
                     continue
+                added_option_keys.add(player_option.key)
 
                 entities.append(
                     MusicAssistantPlayerConfigSelect(
@@ -82,8 +90,18 @@ async def async_setup_entry(
                 )
         async_add_entities(entities)
 
-    # register callback to add players when they are discovered
-    entry.runtime_data.platform_handlers.setdefault(Platform.SELECT, add_player)
+    def remove_player(player_id: str) -> None:
+        """Forget the option keys of a removed player."""
+        added_option_keys_by_player.pop(player_id, None)
+
+    entry.runtime_data.platform_handlers.setdefault(
+        Platform.SELECT,
+        PlatformHandlers(
+            add_player=add_player_options,
+            remove_player=remove_player,
+            update_player_options=add_player_options,
+        ),
+    )
 
 
 class MusicAssistantPlayerConfigSelect(MusicAssistantPlayerOptionEntity, SelectEntity):

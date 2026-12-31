@@ -3,7 +3,7 @@
 <!-- ha-marketplace:exclude-start -->
 ![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)
-![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.0-blue.svg?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.3-blue.svg?style=for-the-badge)
 ![License](https://img.shields.io/github/license/trooperthorn/ha_int_music_assistant?style=for-the-badge)
 <!-- ha-marketplace:exclude-end -->
 
@@ -44,9 +44,9 @@ Fixes, each with a regression test:
   webserver; it now uses the browser-reachable address the server reports.
 - The device record gains the MAC address, serial number, model id, and
   firmware version the server already provides.
-- Player icons update when the player configuration changes, TV-shaped players
-  get the TV device class, and `media_content_type` reflects podcasts and
-  playlists instead of always reporting music.
+- Player icons update when the player configuration changes, and
+  `media_content_type` reflects podcasts and playlists instead of always
+  reporting music.
 - Removing a device while the entry is not loaded no longer raises a service
   error out of the device registry.
 - An entity whose player was removed from the server no longer raises
@@ -72,7 +72,7 @@ Additions for the quality scale:
 
 ## Requirements
 
-- Home Assistant 2026.12.0 or newer on Python 3.14.
+- Home Assistant 2026.12.3 or newer on Python 3.14.
 - A Music Assistant server, either the official app, the
   [trooperthorn library-manager app](https://github.com/trooperthorn/ha_app_music_assistant),
   or a standalone server with API schema 28 or newer (Music Assistant 2.4).
@@ -130,6 +130,22 @@ Actions: `music_assistant.play_media`, `play_announcement`, `transfer_queue`,
 (start a library sync for all or selected providers and media types).
 `search` gains a `providers` filter.
 
+Actions that change what is stored on the server, each taking the item URI
+that `search` and `get_library` return:
+
+Action | What
+---|---
+`add_favorite`, `remove_favorite` | Mark an item as a favorite, or clear the mark on a library item.
+`add_to_library`, `remove_from_library` | Add a provider item to the library, or remove a library item together with the items that depend on it.
+`create_playlist` | Create an empty playlist in the library or on a named provider and return it.
+`add_playlist_tracks`, `remove_playlist_tracks` | Add tracks to a library playlist by URI, or remove them by position.
+`get_recommendations` | The recommendation lists of the server and its providers.
+`get_similar_tracks` | Tracks similar to a given track, from that track's provider.
+
+Whether a change reaches the streaming account depends on the provider: Music
+Assistant passes favorites and playlist edits on only for providers that
+support it, and reports an error otherwise.
+
 ## Behaviour that differs from core on purpose
 
 - Playing media on a player that is part of a group is sent to that player,
@@ -171,11 +187,9 @@ Documentation index: [docs/README.md](docs/README.md).
 ## Credits
 
 This integration is based on the Home Assistant Core `music_assistant`
-integration (Apache-2.0) at 2026.9.1, by the Home Assistant Core contributors
+integration (Apache-2.0) at 2026.12.3, by the Home Assistant Core contributors
 and the integration's code owners @music-assistant and @arturpragacz. The
-voice-play intents adapt core's `HassMediaSearchAndPlay` handler, and the
-provider-filtered search follows the Music Assistant client (Apache-2.0) by
-The Music Assistant Authors. The brand images are the Music Assistant logo
+voice-play intents adapt core's `HassMediaSearchAndPlay` handler. The brand images are the Music Assistant logo
 from the Home Assistant brands repository. They are trademarks of their owner,
 used only to identify the product this integration connects to, and they are
 not covered by this project's licence.

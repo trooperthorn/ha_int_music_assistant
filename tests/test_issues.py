@@ -21,10 +21,8 @@ from music_assistant_models.provider import ProviderInstance
 import pytest
 
 from custom_components.music_assistant.const import (
-    ATTR_MEDIA_ID,
     ATTR_MEDIA_TYPES,
     ATTR_PROVIDERS,
-    ATTR_SEARCH_NAME,
     DOMAIN,
 )
 from custom_components.music_assistant.media_browser import (
@@ -32,11 +30,12 @@ from custom_components.music_assistant.media_browser import (
     async_browse_media,
     async_search_media,
 )
+from custom_components.music_assistant.media_player import (
+    PLAY_MEDIA_ROUTING_SCHEMA_VERSION,
+)
 from custom_components.music_assistant.services import (
-    SERVICE_GET_PROVIDERS,
-    SERVICE_PLAY_MEDIA_ADVANCED,
-    SERVICE_SEARCH,
-    SERVICE_SYNC_LIBRARY,
+    MusicAssistantService,
+    MusicAssistantServiceArgument,
 )
 
 from .common import (
@@ -44,6 +43,13 @@ from .common import (
     setup_integration_from_fixtures,
     trigger_subscription_callback,
 )
+
+ATTR_MEDIA_ID = MusicAssistantServiceArgument.MEDIA_ID
+ATTR_SEARCH_NAME = MusicAssistantServiceArgument.NAME
+SERVICE_GET_PROVIDERS = MusicAssistantService.GET_PROVIDERS
+SERVICE_PLAY_MEDIA_ADVANCED = MusicAssistantService.PLAY_MEDIA
+SERVICE_SEARCH = MusicAssistantService.SEARCH
+SERVICE_SYNC_LIBRARY = MusicAssistantService.SYNC_LIBRARY
 
 ENTITY_ID = "media_player.test_player_1"
 PLAYER_ID = "00:00:00:00:00:01"
@@ -54,7 +60,9 @@ async def test_play_media_targets_the_players_own_queue(
     music_assistant_client: MagicMock,
 ) -> None:
     """core#179724: a captured member is addressed itself, not its group leader."""
-    music_assistant_client.server_info.schema_version = 33
+    music_assistant_client.server_info.schema_version = (
+        PLAY_MEDIA_ROUTING_SCHEMA_VERSION
+    )
     music_assistant_client.music.verify_item_uri = AsyncMock(return_value=True)
     await setup_integration_from_fixtures(hass, music_assistant_client)
     player = music_assistant_client.players.get(PLAYER_ID)
@@ -111,8 +119,13 @@ async def test_radio_listing_uses_channel_class(
 
     with patch.object(music_assistant_client.music, "search") as mock_search:
         mock_search.return_value = MagicMock(
-            artists=[], albums=[], tracks=[], playlists=[], podcasts=[],
-            audiobooks=[], radio=[],
+            artists=[],
+            albums=[],
+            tracks=[],
+            playlists=[],
+            podcasts=[],
+            audiobooks=[],
+            radio=[],
         )
         await async_search_media(
             music_assistant_client,
@@ -233,7 +246,9 @@ async def test_sync_library_action(
     )
 
     await hass.services.async_call(
-        DOMAIN, SERVICE_SYNC_LIBRARY, {ATTR_CONFIG_ENTRY_ID: entry.entry_id},
+        DOMAIN,
+        SERVICE_SYNC_LIBRARY,
+        {ATTR_CONFIG_ENTRY_ID: entry.entry_id},
         blocking=True,
     )
     assert music_assistant_client.music.start_sync.call_args.kwargs == {
@@ -299,7 +314,9 @@ async def test_player_id_change_keeps_device_and_entities(
     assert new_entry.unique_id == renamed.player_id
     assert new_entry.device_id == old_device_id
     assert (
-        entity_registry.async_get("button.test_player_1_favorite_current_song").unique_id
+        entity_registry.async_get(
+            "button.test_player_1_favorite_current_song"
+        ).unique_id
         == f"{renamed.player_id}_favorite_now_playing"
     )
     device = device_registry.async_get(old_device_id)

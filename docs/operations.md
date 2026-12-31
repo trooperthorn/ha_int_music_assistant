@@ -10,10 +10,10 @@ The gate is the same on a workstation and in CI: `ruff check .`, `mypy
 --strict-markers tests/`, then `python scripts/build_release_artifacts.py
 --validate-only`. Pins are in `requirements-dev.txt`. The harness is
 `pytest-homeassistant`, which core keeps in its `packages/pytest-homeassistant`
-folder and releases under core's version number; 2026.12.0 pins core
-2026.12.0 itself, so no separate core pin file is needed, and it needs
+folder and releases under core's version number; 2026.12.3 pins core
+2026.12.3 itself, so no separate core pin file is needed, and it needs
 Python 3.14.2 or later. Before linting, CI checks that pip installed
-`homeassistant` 2026.12.0 and `pytest-homeassistant` 2026.12.0 on Python
+`homeassistant` 2026.12.3 and `pytest-homeassistant` 2026.12.3 on Python
 3.14.2 or later; the literals in `test.yml` move with the pin.
 `pytest-cov` has its own pin because the harness does not install it. The
 harness imports core's `runner` module, which needs `fcntl`, so on Windows
@@ -80,7 +80,12 @@ Core's copy moves every month. To fold a core release in:
    gate. The 22 entity snapshots must still pass unchanged unless core
    changed an entity on purpose or a harness release changed the serializer
    (2026.12.0 did, see `decisions.md`).
-4. Raise `homeassistant` in `hacs.json`, the harness pin in
+4. Re-copy `tests/core_fixtures.py`, `tests/hassio_common.py` and
+   `tests/tts_common.py` from core's `tests/components` when a ported test
+   asks for a fixture they lack, and keep the `hassio`, `tts` and `ffmpeg`
+   requirements in `requirements-dev.txt` at the versions in those
+   integrations' manifests.
+5. Raise `homeassistant` in `hacs.json`, the harness pin in
    `requirements-dev.txt`, and the version literals in `test.yml` together.
 
 ## Line endings

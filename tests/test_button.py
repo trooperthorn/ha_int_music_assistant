@@ -1,13 +1,16 @@
 # This file is derived from tests/components/music_assistant/test_button.py in
-# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core), which
 # is licensed under the Apache License 2.0. It was modified in this repository.
 # See NOTICE.md.
 """Test Music Assistant button entities."""
 
 from unittest.mock import MagicMock, call
 
-from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.components.button import (
+    DOMAIN as BUTTON_DOMAIN,
+    ButtonService,
+)
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant, HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from music_assistant_models.enums import EventType
@@ -43,9 +46,9 @@ async def test_button_press_action(
     assert state
     await hass.services.async_call(
         BUTTON_DOMAIN,
-        SERVICE_PRESS,
+        ButtonService.PRESS,
         {
-            ATTR_ENTITY_ID: entity_id,
+            TargetKey.ENTITY_ID: entity_id,
         },
         blocking=True,
     )
@@ -65,9 +68,9 @@ async def test_button_press_action(
     with pytest.raises(HomeAssistantError, match="No current item to add to favorites"):
         await hass.services.async_call(
             BUTTON_DOMAIN,
-            SERVICE_PRESS,
+            ButtonService.PRESS,
             {
-                ATTR_ENTITY_ID: entity_id,
+                TargetKey.ENTITY_ID: entity_id,
             },
             blocking=True,
         )
@@ -81,9 +84,9 @@ async def test_button_press_action(
     with pytest.raises(HomeAssistantError, match="No current item to add to favorites"):
         await hass.services.async_call(
             BUTTON_DOMAIN,
-            SERVICE_PRESS,
+            ButtonService.PRESS,
             {
-                ATTR_ENTITY_ID: entity_id,
+                TargetKey.ENTITY_ID: entity_id,
             },
             blocking=True,
         )

@@ -5,12 +5,17 @@ ruff==0.16.5
 mypy==2.3.1
 homeassistant-stubs==2026.10.0
 
-# Home Assistant Core & Testing (the harness pins core 2026.12.0)
-pytest-homeassistant==2026.12.0
+# Home Assistant Core & Testing (the harness pins core 2026.12.3)
+pytest-homeassistant==2026.12.3
 # habluetooth 10 removed recover_adapter, which the harness patches in every test.
 habluetooth==9.0.0
 # The CI gate measures coverage; the old community harness pulled this in.
 pytest-cov==7.1.0
 
 # Integration Dependencies
-music-assistant-client==1.5.1
+music-assistant-client==1.8.1
+# Requirements of the core integrations that setup now loads (hassio, tts and
+# its ffmpeg dependency); the harness does not install them.
+aiohasupervisor==0.11.0
+ha-ffmpeg==3.2.2
+mutagen==1.48.1

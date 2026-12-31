@@ -1,5 +1,5 @@
 # This file is derived from tests/components/music_assistant/conftest.py in
-# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core), which
 # is licensed under the Apache License 2.0. It was modified in this repository.
 # See NOTICE.md.
 """Music Assistant test fixtures."""
@@ -8,6 +8,7 @@ import asyncio
 from collections.abc import AsyncGenerator, Generator
 from unittest.mock import MagicMock, patch
 
+from music_assistant_client.dashboard import Dashboard
 from music_assistant_client.music import Music
 from music_assistant_client.player_queues import PlayerQueues
 from music_assistant_client.players import Players
@@ -24,6 +25,18 @@ from custom_components.music_assistant.config_flow import CONF_URL
 from custom_components.music_assistant.const import DOMAIN
 
 MOCK_SERVER_ID = "1234"
+
+pytest_plugins = ["tests.core_fixtures"]
+
+
+@pytest.fixture
+def mock_setup_entry() -> Generator[AsyncMock]:
+    """Mock setting up a config entry."""
+    with patch(
+        "custom_components.music_assistant.async_setup_entry",
+        return_value=None,
+    ) as mock_setup:
+        yield mock_setup
 
 
 @pytest.fixture
@@ -75,6 +88,7 @@ async def music_assistant_client_fixture() -> AsyncGenerator[MagicMock]:
         client.players = Players(client)
         client.player_queues = PlayerQueues(client)
         client.music = Music(client)
+        client.dashboard = Dashboard(client)
         client.server_url = client.server_info.base_url
         client.get_media_item_image_url = MagicMock(return_value=None)
         client.config = MagicMock()
@@ -87,6 +101,7 @@ async def music_assistant_client_fixture() -> AsyncGenerator[MagicMock]:
                     values={},
                     provider=player.provider,
                     player_id=player.player_id,
+                    enabled=player.enabled,
                 )
                 for player in client.players
             ]

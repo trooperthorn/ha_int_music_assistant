@@ -2,6 +2,78 @@
 
 Dated decisions with the alternative rejected and why.
 
+## 2026-12-31, rebased onto core 2026.12.3
+
+The fork was three months behind core. The live system runs core's own
+copy at 2026.12, which had gained per-queue crossfade and autoplay switches,
+dashboard display players, spoken announcements, the app install flow and a
+client pin of 1.8.1; installing the fork as it stood would have orphaned 50
+switch entities, 2 dashboard players and 4 devices. Every file was merged
+three ways (base core 2026.9.1, the fork, core 2026.12.3) and the tests were
+ported again. Player and favorite-button unique ids and device identifiers
+are the same in the fork and in core, and all entity snapshots equal core
+2026.12.3's byte for byte.
+
+What gave way to core:
+
+- `services.py` is core's file with the fork's additions put back. Core
+  replaced the `SERVICE_*` and `ATTR_*` module constants with the
+  `MusicAssistantService` and `MusicAssistantServiceArgument` enums.
+- An unknown or unloaded config entry id in an action now raises core's own
+  `service_config_entry_not_found` and `service_config_entry_not_loaded`
+  errors (from `service.async_get_config_entry`), so the fork's
+  `entry_not_found` and `entry_not_loaded` strings are gone.
+- The provider filter of `search` goes through the client, which accepts
+  `providers` since 1.8.1. The raw `music/search` command and its notice
+  are removed.
+- Play media is sent to the picked player only on servers with schema 107
+  or later, as core does; older servers still get the active queue, because
+  they do not route the request themselves.
+- The invalid server version repair issue has one id per config entry.
+- Player entities are always the speaker device class. Core limits its
+  entity actions to speakers so that they skip the new dashboard display
+  players, so a player mapped to the TV class by its icon would have lost
+  `play_media`, `play_announcement`, `transfer_queue` and `get_queue`.
+  Rejected: adding the TV class to the action filter, which would route
+  those actions to dashboard displays that cannot handle them.
+
+What the fork keeps: certificate verification (`verify_ssl`, also stored by
+the new app flow), the reconfigure flow that tries the stored token (core's
+own reconfigure step is not used), the connection-loss logging, the MAC
+based player identity migration, the translated errors, the intents,
+`get_providers`, `sync_library` and its diagnostics. The new entity classes
+(`MusicAssistantQueueSwitch`, `MusicAssistantDashboardEntity`,
+`MusicAssistantDashboardPlayer`) opt in to in-place entity id changes like
+the others.
+
+The harness does not ship core's Supervisor, TTS and ffmpeg test fixtures,
+so the three files that hold them are copied into `tests/` and the
+requirements of `hassio`, `tts` and `ffmpeg` are pinned in
+`requirements-dev.txt`. The manifest requirement is
+`music-assistant-client>=1.8.1`, still a range for the reason given under
+2026-10 below. The minimum Home Assistant is 2026.12.3, the release the
+tests run on.
+
+The MAC connection on player devices cannot attach a player to another
+integration's device: since core 2026.8 a connection is unique per config
+entry, not globally (`DeviceRegistryItems.get_entry` in
+`helpers/device_registry.py`, developer blog 2026-07-21).
+
+## 2026-12-31, actions for favorites, library, playlists and recommendations
+
+Nine actions wrap client methods the server already offers:
+`add_favorite`, `remove_favorite`, `add_to_library`, `remove_from_library`,
+`create_playlist`, `add_playlist_tracks`, `remove_playlist_tracks`,
+`get_recommendations` and `get_similar_tracks`. They take the item URI that
+`search` and `get_library` return, because that is the only identifier
+those actions give an automation; the integration splits it into the media
+type and item id the server commands want. Removing a favorite or a library
+item and editing a playlist need a `library://` URI, since the server
+addresses those by library id, and anything else is refused before a
+command is sent. Sub-folders inside a recommendation list are left out of
+the response because they are not playable items. Rejected: separate
+`media_type` and `item_id` fields, which no other action returns.
+
 ## 2026-12-07, the project is licensed under Apache-2.0, not MIT
 
 The integration and its tests are derived from Home Assistant Core's

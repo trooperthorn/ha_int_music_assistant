@@ -14,7 +14,7 @@ This project contains code and files derived from the works listed below.
 ## Home Assistant Core
 
 The integration and its test suite are derived from Home Assistant Core
-(https://github.com/home-assistant/core) at tag 2026.9.1. Home Assistant Core
+(https://github.com/home-assistant/core) at tag 2026.12.3. Home Assistant Core
 is licensed under the Apache License 2.0 and publishes no NOTICE file. The
 copyright in that code belongs to the Home Assistant Core contributors,
 including the code owners of the `music_assistant` integration at that tag,
@@ -22,32 +22,26 @@ including the code owners of the `music_assistant` integration at that tag,
 
 - `custom_components/music_assistant/`, except `brand/`, `diagnostics.py`,
   `intent.py`, `LICENSE` and `NOTICE.md`, derives from
-  `homeassistant/components/music_assistant/`. `translations/en.json` derives
+  `homeassistant/components/music_assistant/`. The fork started from tag
+  2026.9.1 and was rebased onto 2026.12.3. `translations/en.json` derives
   from that integration's `strings.json`.
 - `custom_components/music_assistant/intent.py` adapts the
   `HassMediaSearchAndPlay` intent handler in
-  `homeassistant/components/media_player/intent.py` at the same tag. The code
+  `homeassistant/components/media_player/intent.py` at tag 2026.9.1. The code
   owner of the `media_player` integration is @home-assistant/core.
 - `tests/__init__.py`, `tests/common.py`, `tests/conftest.py`,
-  `tests/test_button.py`, `tests/test_config_flow.py`, `tests/test_init.py`,
+  `tests/test_button.py`, `tests/test_config_flow.py`,
+  `tests/test_dashboard_media_player.py`, `tests/test_init.py`,
   `tests/test_media_browser.py`, `tests/test_media_player.py`,
   `tests/test_number.py`, `tests/test_select.py`, `tests/test_services.py`,
   `tests/test_switch.py`, `tests/test_text.py`, `tests/fixtures/` and
-  `tests/snapshots/` derive from `tests/components/music_assistant/`. Some
-  snapshots were regenerated when the test suite moved to Home Assistant Core
-  2026.12.0.
+  `tests/snapshots/` derive from `tests/components/music_assistant/`.
+- `tests/core_fixtures.py` derives from `tests/components/conftest.py`,
+  `tests/hassio_common.py` from `tests/components/hassio/common.py` and
+  `tests/tts_common.py` from `tests/components/tts/common.py`. They are copied
+  because the `pytest-homeassistant` package does not ship them.
 - `pytest.ini` follows the configuration recommended in
   `packages/pytest-homeassistant/README.md` of Home Assistant Core 2026.12.0.
-
-## Music Assistant client
-
-The provider-filtered `music/search` call in
-`custom_components/music_assistant/services.py` follows `Music.search` in
-`music_assistant_client/music.py` of the Music Assistant client
-(https://github.com/music-assistant/client) at tag v1.5.1. The client is
-licensed under the Apache License 2.0. Its LICENSE carries no copyright line
-of its own and it publishes no NOTICE file. Its package metadata names its
-authors as The Music Assistant Authors.
 
 ## Brand images
 

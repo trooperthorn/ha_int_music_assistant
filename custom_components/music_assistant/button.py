@@ -1,5 +1,5 @@
 # This file is derived from homeassistant/components/music_assistant/button.py
-# in Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core),
+# in Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core),
 # which is licensed under the Apache License 2.0. It was modified in this
 # repository. See NOTICE.md.
 """Music Assistant Button platform."""
@@ -11,11 +11,12 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import MusicAssistantConfigEntry
+from . import MusicAssistantConfigEntry, PlatformHandlers
 from .entity import MusicAssistantEntity
 from .helpers import catch_musicassistant_error
 
 PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -35,7 +36,9 @@ async def async_setup_entry(
         )
 
     # register callback to add players when they are discovered
-    entry.runtime_data.platform_handlers.setdefault(Platform.BUTTON, add_player)
+    entry.runtime_data.platform_handlers.setdefault(
+        Platform.BUTTON, PlatformHandlers(add_player=add_player)
+    )
 
 
 class MusicAssistantFavoriteButton(MusicAssistantEntity, ButtonEntity):

@@ -7,7 +7,8 @@ operational facts live in `operations.md`; dated choices in `decisions.md`.
 ## Origin and relationship to core
 
 The code started as a verbatim copy of `homeassistant/components/music_assistant`
-at core tag 2026.9.1 (`iot_class` `local_push`, `integration_type` `service`).
+at core tag 2026.9.1 (`iot_class` `local_push`, `integration_type` `service`)
+and was rebased onto core 2026.12.3 on 2026-12-31.
 The domain is kept so that a Marketplace install overrides the core copy in place:
 entity ids, unique ids, device identifiers, action names, and the hassio and
 zeroconf discovery paths are unchanged, and removing the custom copy returns
@@ -122,5 +123,5 @@ harness (fixtures under `tests/fixtures`, snapshots under `tests/snapshots`
 through the harness's `snapshot` fixture and its Home Assistant serializer),
 plus `test_rework.py`, `test_init_lifecycle.py`, and `test_diagnostics.py`
 for the behaviour this fork changed. The 22 entity snapshots are byte for
-byte the core 2026.12.0 ones, which is the proof that the rework changed no
+byte the core 2026.12.3 ones, which is the proof that the rework changed no
 entity state or registry attribute a dashboard could depend on.

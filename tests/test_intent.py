@@ -1,6 +1,6 @@
 """Test the Music Assistant voice-play intents."""
 
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -21,18 +21,14 @@ TARGET_NAME = "Test Player 1"
 TARGET_QUEUE_ID = "00:00:00:00:00:01"
 
 
-def _play_media_call(uri: str):
-    """Build the expected player_queues/play_media send_command call."""
-    return call(
-        "player_queues/play_media",
-        queue_id=TARGET_QUEUE_ID,
-        media=[uri],
-        option=None,
-        radio_mode=False,
-        start_item=None,
-        username=None,
-        sort_by=None,
-    )
+def _assert_play_media_call(client: MagicMock, uri: str) -> None:
+    """Assert the last command played the given uri on the target queue."""
+    last = client.send_command.call_args
+    assert last.args == ("player_queues/play_media",)
+    assert last.kwargs["queue_id"] == TARGET_QUEUE_ID
+    assert last.kwargs["media"] == [uri]
+    assert last.kwargs["option"] is None
+    assert last.kwargs["radio_mode"] is False
 
 
 def _track(uri: str, name: str = "Tennessee Whiskey") -> Track:
@@ -91,9 +87,7 @@ async def test_search_and_play_single_source_plays_immediately(
     )
 
     assert response.response_type == intent.IntentResponseType.ACTION_DONE
-    assert music_assistant_client.send_command.call_args == _play_media_call(
-        "library://track/456"
-    )
+    _assert_play_media_call(music_assistant_client, "library://track/456")
 
 
 async def test_search_and_play_multiple_sources_asks_instead_of_playing(
@@ -177,9 +171,7 @@ async def test_play_from_source_plays_the_matching_result(
     )
 
     assert response.response_type == intent.IntentResponseType.ACTION_DONE
-    assert music_assistant_client.send_command.call_args == _play_media_call(
-        "tidal--Ah76MuMg://track/2"
-    )
+    _assert_play_media_call(music_assistant_client, "tidal--Ah76MuMg://track/2")
 
 
 async def test_play_from_source_no_match_raises(

@@ -45,14 +45,15 @@ async def test_invalid_server_version_creates_repair(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert issue_registry.async_get_issue(DOMAIN, "invalid_server_version")
+    issue_id = f"invalid_server_version_{entry.entry_id}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id)
 
     music_assistant_client.connect.side_effect = None
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert issue_registry.async_get_issue(DOMAIN, "invalid_server_version") is None
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
 
 @pytest.mark.parametrize(
@@ -319,7 +320,9 @@ async def test_player_added_during_initial_scan_is_not_duplicated(
         mp.setattr(type(players), "__iter__", tracking_iter)
         entry = await setup_integration_from_fixtures(hass, music_assistant_client)
     assert "subscribe" in order
-    assert order.index("subscribe") < order.index("iterate")
+    # the first iteration is the test double answering get_player_configs
+    last_iterate = len(order) - 1 - order[::-1].index("iterate")
+    assert order.index("subscribe") < last_iterate
     assert PLAYER_ID in entry.runtime_data.discovered_players
     await trigger_subscription_callback(
         hass, music_assistant_client, EventType.PLAYER_ADDED, PLAYER_ID
