@@ -30,7 +30,7 @@
   "requirements": [
     "music-assistant-client>=1.8.1"
   ],
-  "version": "2026.12.08.1",
+  "version": "2026.12.31.1",
   "zeroconf": [
     "_mass._tcp.local."
   ]
