@@ -1,6 +1,6 @@
 # This file is derived from
 # homeassistant/components/music_assistant/services.yaml in Home Assistant Core
-# 2026.9.1 (https://github.com/home-assistant/core), which is licensed under
+# 2026.12.3 (https://github.com/home-assistant/core), which is licensed under
 # the Apache License 2.0. It was modified in this repository. See NOTICE.md.
 # Descriptions for Music Assistant custom services
 
@@ -9,6 +9,7 @@ play_media:
     entity:
       domain: media_player
       integration: music_assistant
+      device_class: speaker
       supported_features:
         - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
   fields:
@@ -52,6 +53,13 @@ play_media:
     radio_mode:
       selector:
         boolean:
+    shuffle:
+      selector:
+        boolean:
+    start_item:
+      example: "latest"
+      selector:
+        text:
     username:
       example: "john"
       selector:
@@ -62,12 +70,25 @@ play_announcement:
     entity:
       domain: media_player
       integration: music_assistant
+      device_class: speaker
       supported_features:
         - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
         - media_player.MediaPlayerEntityFeature.MEDIA_ANNOUNCE
   fields:
+    message:
+      required: false
+      example: "Dinner is ready!"
+      selector:
+        text:
+          multiline: true
+    tts_entity_id:
+      required: false
+      example: "tts.piper"
+      selector:
+        entity:
+          domain: tts
     url:
-      required: true
+      required: false
       example: "http://someremotesite.com/doorbell.mp3"
       selector:
         text:
@@ -92,12 +113,14 @@ transfer_queue:
     entity:
       domain: media_player
       integration: music_assistant
+      device_class: speaker
   fields:
     source_player:
       selector:
         entity:
           domain: media_player
           integration: music_assistant
+          device_class: speaker
     auto_play:
       example: "true"
       selector:
@@ -108,8 +131,30 @@ get_queue:
     entity:
       domain: media_player
       integration: music_assistant
+      device_class: speaker
       supported_features:
         - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
+  fields:
+    limit:
+      example: 25
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 1
+    offset:
+      example: 25
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          step: 1
+    username:
+      example: "john"
+      selector:
+        text:
 
 search:
   fields:
@@ -228,7 +273,6 @@ get_library:
             - radio
     favorite:
       example: "true"
-      default: false
       selector:
         boolean:
     search:
@@ -300,3 +344,138 @@ get_library:
       example: "john"
       selector:
         text:
+
+add_favorite:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    uri:
+      required: true
+      example: "spotify://track/aabbccddeeff"
+      selector:
+        text:
+
+remove_favorite:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    uri:
+      required: true
+      example: "library://track/12"
+      selector:
+        text:
+
+add_to_library:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    uri:
+      required: true
+      example: "spotify://album/aabbccddeeff"
+      selector:
+        text:
+
+remove_from_library:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    uri:
+      required: true
+      example: "library://album/7"
+      selector:
+        text:
+
+create_playlist:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    name:
+      required: true
+      example: "Road trip"
+      selector:
+        text:
+    provider:
+      example: "spotify"
+      selector:
+        text:
+
+add_playlist_tracks:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    playlist:
+      required: true
+      example: "library://playlist/40"
+      selector:
+        text:
+    uri:
+      required: true
+      example: "spotify://track/aabbccddeeff"
+      selector:
+        text:
+          multiple: true
+
+remove_playlist_tracks:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    playlist:
+      required: true
+      example: "library://playlist/40"
+      selector:
+        text:
+    positions:
+      required: true
+      example: "[1, 2]"
+      selector:
+        object:
+
+get_recommendations:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+
+get_similar_tracks:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: music_assistant
+    uri:
+      required: true
+      example: "spotify://track/aabbccddeeff"
+      selector:
+        text:
+    limit:
+      example: 25
+      default: 25
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1

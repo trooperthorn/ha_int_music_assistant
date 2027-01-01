@@ -41,18 +41,12 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 import voluptuous as vol
 
-from custom_components.music_assistant.const import (
-    ATTR_ALBUM_TYPE,
-    ATTR_MEDIA_ID,
-    ATTR_MEDIA_TYPE,
-    ATTR_SOURCE_PLAYER,
-    DOMAIN,
-)
+from custom_components.music_assistant.const import ATTR_MEDIA_TYPE, DOMAIN
 from custom_components.music_assistant.entity import player_configuration_url
 from custom_components.music_assistant.media_browser import uri_media_type
 from custom_components.music_assistant.services import (
-    SERVICE_GET_LIBRARY,
-    SERVICE_TRANSFER_QUEUE,
+    MusicAssistantService,
+    MusicAssistantServiceArgument,
 )
 
 from .common import (
@@ -60,6 +54,13 @@ from .common import (
     setup_integration_from_fixtures,
     trigger_subscription_callback,
 )
+
+ATTR_ALBUM_TYPE = MusicAssistantServiceArgument.ALBUM_TYPE
+ATTR_MEDIA_ID = MusicAssistantServiceArgument.MEDIA_ID
+ATTR_SOURCE_PLAYER = MusicAssistantServiceArgument.SOURCE_PLAYER
+SERVICE_GET_LIBRARY = MusicAssistantService.GET_LIBRARY
+SERVICE_PLAY_MEDIA_ADVANCED = MusicAssistantService.PLAY_MEDIA
+SERVICE_TRANSFER_QUEUE = MusicAssistantService.TRANSFER_QUEUE
 
 ENTITY_ID = "media_player.test_player_1"
 PLAYER_ID = "00:00:00:00:00:01"
@@ -317,7 +318,7 @@ async def test_service_on_unknown_entry_is_translated(
     hass: HomeAssistant,
     music_assistant_client: MagicMock,
 ) -> None:
-    """A config entry id that does not exist raises a translated error."""
+    """A config entry id that does not exist raises core's translated error."""
     await setup_integration_from_fixtures(hass, music_assistant_client)
     with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
@@ -327,7 +328,8 @@ async def test_service_on_unknown_entry_is_translated(
             blocking=True,
             return_response=True,
         )
-    assert err.value.translation_key == "entry_not_found"
+    assert err.value.translation_domain == "homeassistant"
+    assert err.value.translation_key == "service_config_entry_not_found"
 
 
 async def test_device_info_uses_browser_reachable_url(
@@ -538,7 +540,6 @@ async def test_play_media_resolution_failure_is_translated(
     music_assistant_client: MagicMock,
 ) -> None:
     """A media id nothing resolves raises the media_not_found error."""
-    from custom_components.music_assistant.services import SERVICE_PLAY_MEDIA_ADVANCED
 
     music_assistant_client.server_info.schema_version = 33
     music_assistant_client.music.verify_item_uri = AsyncMock(return_value=False)

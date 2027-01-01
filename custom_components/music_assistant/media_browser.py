@@ -1,6 +1,6 @@
 # This file is derived from
 # homeassistant/components/music_assistant/media_browser.py in Home Assistant
-# Core 2026.9.1 (https://github.com/home-assistant/core), which is licensed
+# Core 2026.12.3 (https://github.com/home-assistant/core), which is licensed
 # under the Apache License 2.0. It was modified in this repository. See
 # NOTICE.md.
 """Media Source Implementation."""
@@ -17,6 +17,7 @@ from homeassistant.components.media_player.browse_media import (
 from homeassistant.components.media_player.const import MediaClass, MediaType
 from homeassistant.components.media_player.errors import BrowseError, SearchError
 from homeassistant.core import HomeAssistant
+from music_assistant_client.helpers import LinkedUser
 from music_assistant_models.enums import MediaType as MASSMediaType
 from music_assistant_models.media_items import MediaItemType, SearchResults
 
@@ -100,6 +101,13 @@ SEARCHABLE_MASS_MEDIA_TYPES = [
 
 # an artist holds nothing else we can search or browse
 ARTIST_MASS_MEDIA_TYPES = [MASSMediaType.ALBUM, MASSMediaType.TRACK]
+
+# the items that async_search_media can search inside
+SEARCH_WITHIN_MASS_MEDIA_TYPES = (
+    MASSMediaType.ALBUM,
+    MASSMediaType.ARTIST,
+    MASSMediaType.PLAYLIST,
+)
 
 MEDIA_CONTENT_TYPE_FLAC = "audio/flac"
 THUMB_SIZE = 200
@@ -491,6 +499,7 @@ def build_item(
         title=title,
         can_play=True,
         can_expand=can_expand,
+        can_search=item.media_type in SEARCH_WITHIN_MASS_MEDIA_TYPES,
         thumbnail=img_url,
     )
 
@@ -545,6 +554,7 @@ async def _search_within_artist(
     search_query: str,
     limit: int,
     media_types: list[MASSMediaType],
+    user: LinkedUser | None = None,
 ) -> SearchResults:
     """Search for content within an artist's catalog."""
     artist = await mass.music.get_item_by_uri(artist_uri)
@@ -553,6 +563,7 @@ async def _search_within_artist(
         search_query,
         media_types=media_types,
         limit=limit,
+        user=user,
     )
 
 
@@ -709,6 +720,7 @@ def _exact_matches_first(
 async def async_search_media(
     mass: MusicAssistantClient,
     query: SearchMediaQuery,
+    user: LinkedUser | None = None,
 ) -> SearchMedia:
     """Search media."""
     try:
@@ -735,13 +747,18 @@ async def async_search_media(
                     )
                 case MASSMediaType.ARTIST:
                     search_results = await _search_within_artist(
-                        mass, query.media_content_id, search_query, limit, media_types
+                        mass,
+                        query.media_content_id,
+                        search_query,
+                        limit,
+                        media_types,
+                        user,
                     )
 
         # Execute search using the Music Assistant API if we haven't already done so
         if search_results is None:
             search_results = await mass.music.search(
-                search_query, media_types=media_types, limit=limit
+                search_query, media_types=media_types, limit=limit, user=user
             )
 
         result = _process_search_results(mass, search_results, media_types)

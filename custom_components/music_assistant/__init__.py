@@ -1,6 +1,6 @@
 # This file is derived from
 # homeassistant/components/music_assistant/__init__.py in Home Assistant Core
-# 2026.9.1 (https://github.com/home-assistant/core), which is licensed under
+# 2026.12.3 (https://github.com/home-assistant/core), which is licensed under
 # the Apache License 2.0. It was modified in this repository. See NOTICE.md.
 """Music Assistant (music-assistant.io) integration."""
 
@@ -52,9 +52,16 @@ from music_assistant_models.errors import (
 )
 from music_assistant_models.player import Player
 
-from .const import ATTR_CONF_EXPOSE_PLAYER_TO_HA, DEFAULT_VERIFY_SSL, DOMAIN, LOGGER
+from .app import async_check_app_running
+from .const import (
+    ATTR_CONF_EXPOSE_PLAYER_TO_HA,
+    DASHBOARD_ID_PREFIX,
+    DEFAULT_VERIFY_SSL,
+    DOMAIN,
+    LOGGER,
+)
 from .intent import async_setup_intents
-from .services import register_actions
+from .services import async_setup_services
 
 if TYPE_CHECKING:
     from homeassistant.helpers.typing import ConfigType
@@ -77,7 +84,16 @@ LOST_CONNECTIONS: HassKey[set[str]] = HassKey(DOMAIN)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type MusicAssistantConfigEntry = ConfigEntry[MusicAssistantEntryData]
-type PlayerAddCallback = Callable[[str], None]
+type PlayerCallback = Callable[[str], None]
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlatformHandlers:
+    """Callbacks a platform registers for player events."""
+
+    add_player: PlayerCallback
+    remove_player: PlayerCallback | None = None
+    update_player_options: PlayerCallback | None = None
 
 
 @dataclass
@@ -87,13 +103,13 @@ class MusicAssistantEntryData:
     mass: MusicAssistantClient
     listen_task: asyncio.Task[None]
     discovered_players: set[str] = field(default_factory=set)
-    platform_handlers: dict[Platform, PlayerAddCallback] = field(default_factory=dict)
+    platform_handlers: dict[Platform, PlatformHandlers] = field(default_factory=dict)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the Music Assistant component."""
     hass.data.setdefault(LOST_CONNECTIONS, set())
-    register_actions(hass)
+    async_setup_services(hass)
     async_setup_intents(hass)
 
     return True
@@ -136,7 +152,7 @@ def _describe(err: BaseException) -> str:
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: MusicAssistantConfigEntry
-) -> bool:
+) -> None:
     """Set up Music Assistant from a config entry."""
     verify_ssl: bool = entry.data.get(CONF_VERIFY_SSL, DEFAULT_VERIFY_SSL)
     http_session = async_get_clientsession(hass, verify_ssl=verify_ssl)
@@ -149,6 +165,7 @@ async def async_setup_entry(
             await mass.connect()
     except (TimeoutError, CannotConnect) as err:
         _log_connection_lost(hass, entry, _describe(err))
+        async_check_app_running(hass, mass_url)
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
             translation_key="cannot_connect",
@@ -158,7 +175,8 @@ async def async_setup_entry(
         async_create_issue(
             hass,
             DOMAIN,
-            "invalid_server_version",
+            f"invalid_server_version_{entry.entry_id}",
+            config_entry_id=entry.entry_id,
             is_fixable=False,
             severity=IssueSeverity.ERROR,
             translation_key="invalid_server_version",
@@ -195,7 +213,7 @@ async def async_setup_entry(
             translation_placeholders={"url": mass_url, "error": _describe(err)},
         ) from err
 
-    async_delete_issue(hass, DOMAIN, "invalid_server_version")
+    async_delete_issue(hass, DOMAIN, f"invalid_server_version_{entry.entry_id}")
 
     async def on_hass_stop(event: Event) -> None:
         """Handle incoming stop event from Home Assistant."""
@@ -234,18 +252,58 @@ async def async_setup_entry(
     entry.runtime_data = MusicAssistantEntryData(mass, listen_task)
     _log_connection_restored(hass, entry)
 
+    # check if any players have been removed, disabled or hidden from Home
+    # Assistant while we were disconnected, before forwarding the platforms,
+    # as the server can still go away here.
+    # never clean up dashboard devices: their registration is connection-scoped,
+    # so the cache may still be empty right after a reconnect.
+    try:
+        all_player_configs = await mass.config.get_player_configs()
+    except (MusicAssistantError, MusicAssistantClientException, TimeoutError) as err:
+        listen_task.cancel()
+        await mass.disconnect()
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="cannot_connect",
+            translation_placeholders={"url": mass_url, "error": _describe(err)},
+        ) from err
+    # the config summary carries no expose setting, so a player that is not
+    # registered on the server keeps its device as long as its config is enabled
+    player_ids = {
+        config.player_id
+        for config in all_player_configs
+        if config.enabled
+        and (
+            (player := mass.players.get(config.player_id)) is None
+            or player.expose_to_ha
+        )
+    }
+    dev_reg = dr.async_get(hass)
+    dev_entries = dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
+    for device in dev_entries:
+        for identifier in device.identifiers:
+            if (
+                identifier[0] == DOMAIN
+                and not identifier[1].startswith(DASHBOARD_ID_PREFIX)
+                and identifier[1] not in player_ids
+            ):
+                dev_reg.async_remove_device(device.id)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     def add_player(player: Player) -> None:
         """Handle adding Player from MA as HA device + entities."""
         _migrate_player_identity(hass, entry, player)
         entry.runtime_data.discovered_players.add(player.player_id)
-        for callback in entry.runtime_data.platform_handlers.values():
-            callback(player.player_id)
+        for handlers in entry.runtime_data.platform_handlers.values():
+            handlers.add_player(player.player_id)
 
     def remove_player(player_id: str) -> None:
         """Handle removing Player from MA as HA device + entities."""
         entry.runtime_data.discovered_players.discard(player_id)
+        for handlers in entry.runtime_data.platform_handlers.values():
+            if handlers.remove_player is not None:
+                handlers.remove_player(player_id)
         dev_reg = dr.async_get(hass)
         if hass_device := dev_reg.async_get_device_by_identifier(
             (DOMAIN, player_id), entry.entry_id
@@ -259,7 +317,7 @@ async def async_setup_entry(
         if event.object_id in entry.runtime_data.discovered_players:
             return
         player = mass.players.get(event.object_id)
-        if player is None or not player.expose_to_ha:
+        if player is None or not (player.enabled and player.expose_to_ha):
             return
         add_player(player)
 
@@ -281,10 +339,15 @@ async def async_setup_entry(
             return
         player_id = event.object_id
         player_config = PlayerConfig.from_dict(event.data)
-        expose_to_ha = player_config.get_value(ATTR_CONF_EXPOSE_PLAYER_TO_HA, True)
-        if not expose_to_ha and player_id in entry.runtime_data.discovered_players:
+        exposed = player_config.enabled and player_config.get_value(
+            ATTR_CONF_EXPOSE_PLAYER_TO_HA, True
+        )
+        if not exposed:
+            # player is disabled or no longer exposed to Home Assistant;
+            # also drops a device kept at setup for an unregistered player
             remove_player(player_id)
-        elif expose_to_ha and player_id not in entry.runtime_data.discovered_players:
+        elif exposed and player_id not in entry.runtime_data.discovered_players:
+            # player is now enabled and exposed to Home Assistant
             if not (player := mass.players.get(player_id)):
                 return
             add_player(player)
@@ -293,32 +356,40 @@ async def async_setup_entry(
         mass.subscribe(handle_player_config_updated, EventType.PLAYER_CONFIG_UPDATED)
     )
 
+    def handle_player_options_updated(event: MassEvent) -> None:
+        """Handle Mass Player Options Updated event."""
+        if event.object_id not in entry.runtime_data.discovered_players:
+            return
+        for handlers in entry.runtime_data.platform_handlers.values():
+            if handlers.update_player_options is not None:
+                handlers.update_player_options(event.object_id)
+
+    entry.async_on_unload(
+        mass.subscribe(handle_player_options_updated, EventType.PLAYER_OPTIONS_UPDATED)
+    )
+
     for player in list(mass.players):
-        if not player.expose_to_ha or player.player_id in (
+        if not (player.enabled and player.expose_to_ha) or player.player_id in (
             entry.runtime_data.discovered_players
         ):
             continue
         add_player(player)
 
-    try:
-        all_player_configs = await mass.config.get_player_configs()
-    except (MusicAssistantError, MusicAssistantClientException, TimeoutError) as err:
-        listen_task.cancel()
-        await mass.disconnect()
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="cannot_connect",
-            translation_placeholders={"url": mass_url, "error": _describe(err)},
-        ) from err
-    player_ids = {player.player_id for player in all_player_configs}
-    dev_reg = dr.async_get(hass)
-    dev_entries = dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
-    for device in dev_entries:
-        for identifier in device.identifiers:
-            if identifier[0] == DOMAIN and identifier[1] not in player_ids:
-                dev_reg.async_remove_device(device.id)
-
-    return True
+    # The listen task skips its reload when it fails with an exception while
+    # the entry is still being set up, so that case has to be caught here
+    if listen_task.done() and (listen_error := listen_task.exception()) is not None:
+        await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+        try:
+            await mass.disconnect()
+        finally:
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
+                translation_placeholders={
+                    "url": mass_url,
+                    "error": _describe(listen_error),
+                },
+            ) from listen_error
 
 
 def _migrate_player_identity(
@@ -383,7 +454,7 @@ def mass_has_player(entry: ConfigEntry, player_id: str) -> bool:
 
 async def _client_listen(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MusicAssistantConfigEntry,
     mass: MusicAssistantClient,
     init_ready: asyncio.Event,
 ) -> None:
@@ -408,16 +479,13 @@ async def _client_listen(
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: MusicAssistantConfigEntry
-) -> bool:
+) -> None:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
-    if unload_ok:
-        mass_entry_data = entry.runtime_data
-        mass_entry_data.listen_task.cancel()
-        await mass_entry_data.mass.disconnect()
-
-    return unload_ok
+    mass_entry_data = entry.runtime_data
+    mass_entry_data.listen_task.cancel()
+    await mass_entry_data.mass.disconnect()
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -431,7 +499,11 @@ async def async_remove_config_entry_device(
     device_entry: dr.AnyDeviceEntry,
 ) -> bool:
     """Remove a config entry from a device."""
-    player_id = next(
+    if not isinstance(device_entry, dr.DeviceEntry):
+        # child devices cannot be removed on their own
+        return False
+    # the identifier is a player_id, or f"dashboard:{dashboard_id}" for displays
+    identifier_value = next(
         (
             identifier[1]
             for identifier in device_entry.identifiers
@@ -439,15 +511,19 @@ async def async_remove_config_entry_device(
         ),
         None,
     )
-    if player_id is None:
+    if identifier_value is None:
         return False
     if config_entry.state is not ConfigEntryState.LOADED:
         return False
     mass = config_entry.runtime_data.mass
-    if mass.players.get(player_id) is None:
+    if identifier_value.startswith(DASHBOARD_ID_PREFIX):
+        dashboard_id = identifier_value.removeprefix(DASHBOARD_ID_PREFIX)
+        # the display endpoint is still live, refuse removal
+        return mass.dashboard.get(dashboard_id) is None
+    if mass.players.get(identifier_value) is None:
         return True
     try:
-        await mass.config.remove_player_config(player_id)
+        await mass.config.remove_player_config(identifier_value)
     except ActionUnavailable:
         return False
     else:

@@ -38,7 +38,7 @@ def parse_calver(value: str) -> tuple[date, int]:
 def next_calver(existing: list[str], release_date: date, prefix: str) -> str:
     sequences: list[int] = []
     for value in existing:
-        bare = value[len(prefix):] if prefix and value.startswith(prefix) else value
+        bare = value[len(prefix) :] if prefix and value.startswith(prefix) else value
         try:
             version_date, sequence = parse_calver(bare)
         except ValueError:
@@ -49,7 +49,13 @@ def next_calver(existing: list[str], release_date: date, prefix: str) -> str:
 
 
 def versions_from_git_tags(repository: Path, prefix: str) -> list[str]:
-    result = subprocess.run(["git", "tag", "--list", f"{prefix}[0-9]*"], cwd=repository, check=True, capture_output=True, text=True)
+    result = subprocess.run(
+        ["git", "tag", "--list", f"{prefix}[0-9]*"],
+        cwd=repository,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
@@ -73,7 +79,12 @@ def set_version(config: ReleaseConfig, version: str) -> None:
             data[f.key] = version
             rendered[path] = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         else:
-            rendered[path] = _replace_one(text, f.pattern or "", (f.template or "").format(version=version), f.path)
+            rendered[path] = _replace_one(
+                text,
+                f.pattern or "",
+                (f.template or "").format(version=version),
+                f.path,
+            )
     for path, text in rendered.items():
         path.write_text(text, encoding="utf-8", newline="\n")
     if validate_versions(config) != version:
@@ -82,11 +93,19 @@ def set_version(config: ReleaseConfig, version: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repository", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--repository", type=Path, default=Path(__file__).resolve().parents[1]
+    )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--version", help="explicit YYYY.MM.DD.N version")
-    group.add_argument("--next-from-tags", action="store_true", help="calculate today's next sequence from local git tags")
-    parser.add_argument("--timezone", default=None, help="IANA zone; defaults to .release.json timezone")
+    group.add_argument(
+        "--next-from-tags",
+        action="store_true",
+        help="calculate today's next sequence from local git tags",
+    )
+    parser.add_argument(
+        "--timezone", default=None, help="IANA zone; defaults to .release.json timezone"
+    )
     args = parser.parse_args()
     config = load(args.repository)
     version = args.version
@@ -97,9 +116,16 @@ def main() -> int:
         except ZoneInfoNotFoundError as err:
             # Linux runners ship zone data; a Windows workstation without the
             # tzdata package does not. Fall back to the local clock and say so.
-            print(f"warning: zone {zone} unavailable ({err}); using the local system date. Install tzdata to fix.", file=sys.stderr)
+            print(
+                f"warning: zone {zone} unavailable ({err}); using the local system date. Install tzdata to fix.",
+                file=sys.stderr,
+            )
             release_date = datetime.now().astimezone().date()
-        version = next_calver(versions_from_git_tags(config.repository, config.tag_prefix), release_date, config.tag_prefix)
+        version = next_calver(
+            versions_from_git_tags(config.repository, config.tag_prefix),
+            release_date,
+            config.tag_prefix,
+        )
     assert version is not None
     set_version(config, version)
     print(version)

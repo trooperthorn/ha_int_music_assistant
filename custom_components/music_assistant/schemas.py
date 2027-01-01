@@ -1,8 +1,8 @@
 # This file is derived from homeassistant/components/music_assistant/schemas.py
-# in Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core),
+# in Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core),
 # which is licensed under the Apache License 2.0. It was modified in this
 # repository. See NOTICE.md.
-"""Voluptuous schemas for Music Assistant integration service responses."""
+"""Probatio schemas for Music Assistant integration service responses."""
 
 from typing import TYPE_CHECKING, Any
 
@@ -48,7 +48,9 @@ from .const import (
     ATTR_PROVIDERS,
     ATTR_QUEUE_ID,
     ATTR_QUEUE_ITEM_ID,
+    ATTR_QUEUE_ITEMS,
     ATTR_RADIO,
+    ATTR_RECOMMENDATIONS,
     ATTR_REPEAT_MODE,
     ATTR_SAMPLE_RATE,
     ATTR_SHUFFLE_ENABLED,
@@ -72,7 +74,7 @@ MEDIA_ITEM_SCHEMA = probatio.Schema(
         probatio.Required(ATTR_NAME): cv.string,
         probatio.Required(ATTR_VERSION): cv.string,
         probatio.Required(ATTR_IMAGE, default=None): probatio.Any(None, cv.string),
-        probatio.Optional(ATTR_FAVORITE): bool,
+        probatio.Optional(ATTR_FAVORITE): probatio.Any(None, bool),
         probatio.Optional(ATTR_EXPLICIT): probatio.Any(None, bool),
         probatio.Optional(ATTR_DISCART_IMAGE): probatio.Any(None, cv.string),
         probatio.Optional(ATTR_FANART_IMAGE): probatio.Any(None, cv.string),
@@ -125,25 +127,25 @@ def media_item_dict_from_mass_item(
 SEARCH_RESULT_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_ARTISTS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_ALBUMS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_TRACKS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_PLAYLISTS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_RADIO): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_AUDIOBOOKS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_PODCASTS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
     },
 )
@@ -151,7 +153,7 @@ SEARCH_RESULT_SCHEMA = probatio.Schema(
 LIBRARY_RESULTS_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_ITEMS): probatio.All(
-            cv.ensure_list, [probatio.Schema(MEDIA_ITEM_SCHEMA)]
+            probatio.EnsureList(), [probatio.Schema(MEDIA_ITEM_SCHEMA)]
         ),
         probatio.Required(ATTR_LIMIT): int,
         probatio.Required(ATTR_OFFSET): int,
@@ -179,7 +181,9 @@ QUEUE_ITEM_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_MEDIA_ITEM, default=None): probatio.Any(
             None, probatio.Schema(MEDIA_ITEM_SCHEMA)
         ),
-        probatio.Optional(ATTR_STREAM_TITLE, default=None): probatio.Any(None, cv.string),
+        probatio.Optional(ATTR_STREAM_TITLE, default=None): probatio.Any(
+            None, cv.string
+        ),
         probatio.Optional(ATTR_STREAM_DETAILS): probatio.Schema(AUDIO_FORMAT_SCHEMA),
     }
 )
@@ -229,7 +233,9 @@ PROVIDER_SCHEMA = probatio.Schema(
     }
 )
 
-PROVIDERS_SCHEMA = probatio.Schema({probatio.Required(ATTR_PROVIDERS): [PROVIDER_SCHEMA]})
+PROVIDERS_SCHEMA = probatio.Schema(
+    {probatio.Required(ATTR_PROVIDERS): [PROVIDER_SCHEMA]}
+)
 
 QUEUE_DETAILS_SCHEMA = probatio.Schema(
     {
@@ -243,5 +249,24 @@ QUEUE_DETAILS_SCHEMA = probatio.Schema(
         probatio.Required(ATTR_ELAPSED_TIME): probatio.Coerce(int),
         probatio.Required(ATTR_CURRENT_ITEM): probatio.Any(None, QUEUE_ITEM_SCHEMA),
         probatio.Required(ATTR_NEXT_ITEM): probatio.Any(None, QUEUE_ITEM_SCHEMA),
+        probatio.Optional(ATTR_QUEUE_ITEMS): [QUEUE_ITEM_SCHEMA],
     }
+)
+
+
+RECOMMENDATIONS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(ATTR_RECOMMENDATIONS): [
+            probatio.Schema(
+                {
+                    probatio.Required(ATTR_NAME): cv.string,
+                    probatio.Required(ATTR_ITEMS): [probatio.Schema(MEDIA_ITEM_SCHEMA)],
+                }
+            )
+        ]
+    }
+)
+
+SIMILAR_TRACKS_SCHEMA = probatio.Schema(
+    {probatio.Required(ATTR_TRACKS): [probatio.Schema(MEDIA_ITEM_SCHEMA)]}
 )

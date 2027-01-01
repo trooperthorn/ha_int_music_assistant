@@ -1,5 +1,5 @@
 # This file is derived from tests/components/music_assistant/test_select.py in
-# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core), which
 # is licensed under the Apache License 2.0. It was modified in this repository.
 # See NOTICE.md.
 """Test Music Assistant select entities."""
@@ -7,11 +7,11 @@
 from unittest.mock import MagicMock, call
 
 from homeassistant.components.select import (
-    ATTR_OPTION,
     DOMAIN as SELECT_DOMAIN,
-    SERVICE_SELECT_OPTION,
+    SelectService,
+    SelectServiceArgument,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -60,10 +60,10 @@ async def test_select_action(
 
     await hass.services.async_call(
         SELECT_DOMAIN,
-        SERVICE_SELECT_OPTION,
+        SelectService.SELECT_OPTION,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_OPTION: option_sub_translation_key,
+            TargetKey.ENTITY_ID: entity_id,
+            SelectServiceArgument.OPTION: option_sub_translation_key,
         },
         blocking=True,
     )
@@ -80,10 +80,10 @@ async def test_select_action(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             SELECT_DOMAIN,
-            SERVICE_SELECT_OPTION,
+            SelectService.SELECT_OPTION,
             {
-                ATTR_ENTITY_ID: entity_id,
-                ATTR_OPTION: "non_existing_key",
+                TargetKey.ENTITY_ID: entity_id,
+                SelectServiceArgument.OPTION: "non_existing_key",
             },
             blocking=True,
         )

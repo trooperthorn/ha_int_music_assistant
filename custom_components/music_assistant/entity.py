@@ -1,5 +1,5 @@
 # This file is derived from homeassistant/components/music_assistant/entity.py
-# in Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core),
+# in Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core),
 # which is licensed under the Apache License 2.0. It was modified in this
 # repository. See NOTICE.md.
 """Base entity model."""
@@ -15,7 +15,8 @@ from music_assistant_models.enums import EventType, IdentifierType
 from music_assistant_models.event import MassEvent
 from music_assistant_models.player import Player, PlayerOption
 
-from .const import DOMAIN
+from .const import DASHBOARD_DEVICE_MODEL, DOMAIN
+from .helpers import dashboard_identifier
 
 if TYPE_CHECKING:
     from music_assistant_client import MusicAssistantClient
@@ -187,3 +188,67 @@ class MusicAssistantPlayerOptionEntity(MusicAssistantEntity):
 
     def on_player_option_update(self, player_option: PlayerOption) -> None:
         """Callback for player option updates."""
+
+
+class MusicAssistantDashboardEntity(Entity):
+    """Base entity for a Music Assistant dashboard display device."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, mass: MusicAssistantClient, dashboard_id: str) -> None:
+        """Initialize MusicAssistantDashboardEntity."""
+        self.mass = mass
+        self.dashboard_id = dashboard_id
+        # this is only ever constructed for a dashboard_id known to the cache
+        dashboard = mass.dashboard.get(dashboard_id)
+        if TYPE_CHECKING:
+            assert dashboard is not None
+        self._attr_unique_id = dashboard_identifier(dashboard_id)
+        # namespaced: Fully Kiosk registers dashboard_id == player_id, and a bare
+        # id here would merge this device into the player's own device
+        self._attr_device_info = dr.DeviceInfo(
+            identifiers={(DOMAIN, self._attr_unique_id)},
+            name=dashboard.name,
+            manufacturer="Music Assistant",
+            model=DASHBOARD_DEVICE_MODEL,
+        )
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return availability of entity."""
+        return self.mass.dashboard.get(self.dashboard_id) is not None and bool(
+            self.mass.connection.connected
+        )
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Register callbacks."""
+        self.async_on_remove(
+            self.mass.subscribe(
+                self.__on_dashboards_updated, EventType.DASHBOARDS_UPDATED
+            )
+        )
+
+    @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes.
+
+        The dashboard subscription is not keyed on the entity_id, so nothing
+        needs re-keying.
+        """
+        super().async_entity_id_changed(old_entity_id)
+
+    async def __on_dashboards_updated(self, event: MassEvent) -> None:
+        """Refresh availability, and the device name if it was re-registered."""
+        if (
+            (dashboard := self.mass.dashboard.get(self.dashboard_id)) is not None
+            and self.device_entry is not None
+            and self.device_entry.name != dashboard.name
+        ):
+            dr.async_get(self.hass).async_update_device(
+                self.device_entry.id, name=dashboard.name
+            )
+        self.async_write_ha_state()

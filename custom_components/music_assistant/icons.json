@@ -4,6 +4,14 @@
       "favorite_now_playing": {
         "default": "mdi:heart-plus"
       }
+    },
+    "switch": {
+      "queue_autoplay": {
+        "default": "mdi:infinity"
+      },
+      "queue_crossfade": {
+        "default": "mdi:set-center"
+      }
     }
   },
   "services": {
@@ -30,6 +38,33 @@
     },
     "sync_library": {
       "service": "mdi:sync"
+    },
+    "add_favorite": {
+      "service": "mdi:heart-plus"
+    },
+    "remove_favorite": {
+      "service": "mdi:heart-minus"
+    },
+    "add_to_library": {
+      "service": "mdi:bookshelf"
+    },
+    "remove_from_library": {
+      "service": "mdi:book-remove"
+    },
+    "create_playlist": {
+      "service": "mdi:playlist-plus"
+    },
+    "add_playlist_tracks": {
+      "service": "mdi:playlist-plus"
+    },
+    "remove_playlist_tracks": {
+      "service": "mdi:playlist-minus"
+    },
+    "get_recommendations": {
+      "service": "mdi:star-box-multiple"
+    },
+    "get_similar_tracks": {
+      "service": "mdi:music-box-multiple"
     }
   }
 }

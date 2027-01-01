@@ -32,7 +32,9 @@ import re
 # YYYY.MM.DD.N is the written form. A bare YYYY.MM.DD is accepted when reading
 # so repositories that released before the sequence was added still validate;
 # set_version.py always writes the four-part form.
-CALVER_RE = re.compile(r"^(?P<year>[0-9]{4})\.(?P<month>[0-9]{2})\.(?P<day>[0-9]{2})(?:\.(?P<sequence>[1-9][0-9]*))?$")
+CALVER_RE = re.compile(
+    r"^(?P<year>[0-9]{4})\.(?P<month>[0-9]{2})\.(?P<day>[0-9]{2})(?:\.(?P<sequence>[1-9][0-9]*))?$"
+)
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,9 @@ class ReleaseConfig:
 def load(repository: Path) -> ReleaseConfig:
     path = repository / ".release.json"
     if not path.exists():
-        raise FileNotFoundError(f"{path} is missing; see release_config.py for the format")
+        raise FileNotFoundError(
+            f"{path} is missing; see release_config.py for the format"
+        )
     data = json.loads(path.read_text(encoding="utf-8"))
     fields = [VersionField(**f) for f in data["version_fields"]]
     if not fields:

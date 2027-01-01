@@ -1,5 +1,5 @@
 # This file is derived from tests/components/music_assistant/test_number.py in
-# Home Assistant Core 2026.9.1 (https://github.com/home-assistant/core), which
+# Home Assistant Core 2026.12.3 (https://github.com/home-assistant/core), which
 # is licensed under the Apache License 2.0. It was modified in this repository.
 # See NOTICE.md.
 """Test Music Assistant number entities."""
@@ -7,11 +7,11 @@
 from unittest.mock import MagicMock, call
 
 from homeassistant.components.number import (
-    ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
-    SERVICE_SET_VALUE,
+    NumberService,
+    NumberServiceArgument,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -59,10 +59,10 @@ async def test_number_set_action(
     # test within range
     await hass.services.async_call(
         NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
+        NumberService.SET_VALUE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_VALUE: option_value,
+            TargetKey.ENTITY_ID: entity_id,
+            NumberServiceArgument.VALUE: option_value,
         },
         blocking=True,
     )
@@ -79,10 +79,10 @@ async def test_number_set_action(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             NUMBER_DOMAIN,
-            SERVICE_SET_VALUE,
+            NumberService.SET_VALUE,
             {
-                ATTR_ENTITY_ID: entity_id,
-                ATTR_VALUE: 20,
+                TargetKey.ENTITY_ID: entity_id,
+                NumberServiceArgument.VALUE: 20,
             },
             blocking=True,
         )
@@ -136,8 +136,24 @@ async def test_ignored(
     registry_entries = er.async_entries_for_config_entry(
         entity_registry, config_entry_id=config_entry.entry_id
     )
-    # we only have two non read-only player options, bass and treble
-    assert sum(1 for entry in registry_entries if entry.domain == NUMBER_DOMAIN) == 2
+    # we only have three non read-only player options, bass, treble and balance
+    assert sum(1 for entry in registry_entries if entry.domain == NUMBER_DOMAIN) == 3
+
+
+async def test_disabled_by_default(
+    hass: HomeAssistant,
+    music_assistant_client: MagicMock,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test that a player option disabled by default is registered disabled."""
+    entity_id = "number.test_player_1_balance"
+
+    await setup_integration_from_fixtures(hass, music_assistant_client)
+
+    entry = entity_registry.async_get(entity_id)
+    assert entry
+    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entity_id) is None
 
 
 async def test_name_translation_availability(

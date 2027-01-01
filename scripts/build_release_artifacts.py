@@ -45,9 +45,13 @@ def validate_licence_copies(repository: Path, source: Path) -> None:
             continue
         shipped = source / name
         if not shipped.is_file():
-            raise ValueError(f"{name} is in the repository root but not in {source.name}/, so the release archive would ship without it")
+            raise ValueError(
+                f"{name} is in the repository root but not in {source.name}/, so the release archive would ship without it"
+            )
         if shipped.read_bytes() != root_copy.read_bytes():
-            raise ValueError(f"{source.name}/{name} differs from the root {name}; copy the root file over it")
+            raise ValueError(
+                f"{source.name}/{name} differs from the root {name}; copy the root file over it"
+            )
 
 
 def _release_files(source: Path) -> list[Path]:
@@ -67,14 +71,22 @@ def build_archive(repository: Path, output: Path) -> tuple[str, str]:
     config = load(repository)
     version = validate_versions(config)
     if not config.archive_source:
-        raise ValueError(".release.json has no archive section; this repository releases from the tagged tree")
+        raise ValueError(
+            ".release.json has no archive section; this repository releases from the tagged tree"
+        )
     source = config.repository / config.archive_source
     validate_licence_copies(config.repository, source)
     files = _release_files(source)
     if not files or source / "manifest.json" not in files:
         raise ValueError("Release source is empty or missing manifest.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=9, strict_timestamps=True) as archive:
+    with zipfile.ZipFile(
+        output,
+        mode="w",
+        compression=zipfile.ZIP_DEFLATED,
+        compresslevel=9,
+        strict_timestamps=True,
+    ) as archive:
         archive.comment = f"{source.name} {version}".encode("ascii")
         for path in files:
             relative = path.relative_to(source).as_posix()
@@ -90,17 +102,32 @@ def build_archive(repository: Path, output: Path) -> tuple[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repository", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--output", type=Path, default=None, help="archive path; defaults to dist/<archive.name>")
-    parser.add_argument("--validate-only", action="store_true", help="print the version and exit")
+    parser.add_argument(
+        "--repository", type=Path, default=Path(__file__).resolve().parents[1]
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="archive path; defaults to dist/<archive.name>",
+    )
+    parser.add_argument(
+        "--validate-only", action="store_true", help="print the version and exit"
+    )
     args = parser.parse_args()
     config = load(args.repository)
     if args.validate_only or not config.archive_source:
         if config.archive_source:
-            validate_licence_copies(config.repository, config.repository / config.archive_source)
+            validate_licence_copies(
+                config.repository, config.repository / config.archive_source
+            )
         print(validate_versions(config))
         return 0
-    output = args.output or (config.repository / "dist" / (config.archive_name or f"{Path(config.archive_source).name}.zip"))
+    output = args.output or (
+        config.repository
+        / "dist"
+        / (config.archive_name or f"{Path(config.archive_source).name}.zip")
+    )
     if not output.is_absolute():
         output = config.repository / output
     version, digest = build_archive(args.repository, output)
